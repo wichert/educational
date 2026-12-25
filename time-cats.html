@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time in words</title>
+<meta name="claude:search" content="A small game for practising how to write times in English. On a city rooftop at dusk, a round clock and a digital sign show the same time, always a multiple of five minutes, and the player types it in words, such as twenty-five to four. Each right answer brings another cat to the roof ledge; ten questions make a round. In the endless crazy mode, 3D cats walk, nap, jump and chase their tails all over the roof, and every wrong answer makes one wander off. Telling-the-time quiz, clock reading and English vocabulary practice.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--s1:light-dark(#3f7d99,#0b1a30);--s2:light-dark(#9fc0c0,#1d4159);--s3:light-dark(#ffb199,#a85a6c);--sun:light-dark(#ffe3cf,#f4d9d0);
+--far:light-dark(#7a9fae,#24465d);--mid:light-dark(#467389,#17344a);--near:light-dark(#26506a,#0f2538);--lit:light-dark(#ffe0b0,#ffcf96);
+--ledge:light-dark(#173a51,#0a1a29);--edge:light-dark(#4f8096,#2f5870);
+--bg:light-dark(#fff,#10202f);--ink:light-dark(#12293a,#eef5f7);--soft:light-dark(#546a78,#a9bfca);--rule:light-dark(#dce5e8,#2a4153);
+--deck:light-dark(#a9c3c6,#294b60);--seam:light-dark(#96b4b8,#223f52);--rose:#c43a5c;--pop:light-dark(#b52c50,#ffa9b4);--box:light-dark(#8ba3af,#5f7f91)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Outfit,"Avenir Next",Arial,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+header{background:var(--ledge);color:#fff;padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:2px 20px;align-items:center;justify-content:space-between}
+h1,h2,#ask label,button,summary{font-family:Outfit,"Avenir Next",Arial,sans-serif;font-weight:600}
+h1{font-size:clamp(27px,4vw,36px);line-height:1.05;margin:0}
+label.sw{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-size:16px}
+label.sw input{width:22px;height:22px;accent-color:var(--rose);margin:0}
+.opts{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center}
+fieldset{border:0;margin:0;padding:0;display:flex;border-radius:10px;background:#ffffff1f}
+fieldset label{position:relative;cursor:pointer;font-weight:500;font-size:16px}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+fieldset span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px}
+fieldset input:checked+span{background:#fff;color:#12293a;font-weight:600}
+fieldset input:focus-visible+span{outline:3px solid #ffa9b4;outline-offset:2px}
+#deck,#zoo{display:none}
+.ready #cats>svg{visibility:hidden}
+.crazy #cats{display:none}.crazy #stage{padding-top:70px}
+.crazy #deck{display:block;position:relative;height:calc(var(--gap) + var(--floor));padding-top:var(--gap);margin:0 -16px}
+.crazy #stage{--gap:clamp(66px,9vw,88px);--floor:clamp(165px,25vh,280px)}
+.crazy #scene{inset:0 0 auto;height:calc(100% - var(--floor) - 6px)}
+.crazy #analog{width:clamp(150px,29vw,226px)}.crazy #digital{width:clamp(126px,27vw,214px)}
+#deck::before{content:"";position:absolute;inset:calc(var(--gap) - 20px) 0 0;border-top:20px solid var(--mid);background:var(--deck)}
+.ready #deck::before{display:none}
+.ready #zoo{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:2;touch-action:manipulation}
+#tags{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#tags span{position:absolute;top:0;left:0;background:#0e2233;color:#fff;font-weight:600;font-size:14px;line-height:1;padding:6px 9px;border-radius:7px;white-space:nowrap}
+#wait{position:absolute;inset:auto 16px 60px;z-index:3;margin:0;text-align:center;font-weight:500;color:var(--ink);pointer-events:none}
+#stage{position:relative;overflow:hidden;background:var(--s2);padding:58px 16px 0}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#lights{position:absolute;top:0;left:0;width:100%;height:52px}
+#clocks{position:relative;display:flex;justify-content:center;align-items:center;gap:clamp(18px,7vw,90px)}
+#clocks svg{display:block;width:100%;position:relative;z-index:1}
+#clocks>div{position:relative}
+#clocks>div::before,#digital::after{content:"";position:absolute;top:60%;height:600px;width:9px;background:var(--ledge)}
+#analog::before{left:calc(50% - 5px)}#digital::before{left:20%}#digital::after{right:20%}
+#analog{width:clamp(168px,34vw,264px)}#digital{width:clamp(136px,31vw,250px)}
+#cats{position:relative;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));max-width:940px;margin:14px auto 0}
+#cats>svg{display:block;width:100%;overflow:visible;position:relative;z-index:1}
+#cats::after{content:"";grid-column:1/-1;height:38px;margin:0 -50vw;background:var(--ledge);border-top:5px solid var(--edge)}
+.pop{animation:pop .6s ease-out}
+@keyframes pop{from{transform:translateX(-26px);opacity:0}}
+main{max-width:760px;margin:auto;padding:26px 16px 48px}
+#ask label{display:block;font-size:clamp(22px,3.4vw,27px);line-height:1.15;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#answer{flex:1 1 260px;font:500 20px/1.2 Outfit,"Avenir Next",Arial,sans-serif;color:#12293a;background:#fff;border:2px solid var(--box);border-radius:10px;padding:10px 16px;height:54px}
+#answer::placeholder{color:#5d7280;font-weight:400}
+#answer[readonly]{background:#dcefee;border-color:#3b8a8c}
+button{font-size:17px;line-height:1;min-height:46px;padding:0 18px;border-radius:10px;border:2px solid var(--box);background:none;color:var(--ink);cursor:pointer}
+button.main{background:var(--rose);border-color:var(--rose);color:#fff;height:54px;padding-inline:30px;font-size:18px}
+button.main:hover{background:#a52b4a;border-color:#a52b4a}button:not(.main):hover{background:#5f8fa533}
+button:disabled{opacity:.5;cursor:default}
+#redo{height:54px}
+:focus-visible{outline:3px solid var(--pop);outline-offset:3px}
+#msg{min-height:80px;padding-top:14px}
+#msg p{margin:0 0 4px}#msg b{font-weight:600;color:var(--pop)}
+.aid{justify-content:space-between;align-items:center}
+.aid div{display:flex;gap:10px}
+#count{color:var(--soft)}
+h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 8px}
+ul{list-style:none;padding:0;margin:18px 0 22px}
+li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+li b{font-weight:500}
+li span:first-child{font-weight:600;font-variant-numeric:tabular-nums}
+details{margin-top:28px;border-top:1px solid var(--rule);padding-top:8px}
+summary{cursor:pointer;min-height:44px;display:list-item;padding-top:10px}
+details ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:32px;margin-bottom:8px}
+details p{color:var(--soft);margin:8px 0 0}
+@media(max-width:560px){.crazy #stage{--floor:clamp(140px,21vh,220px)}.opts{gap:4px 12px}fieldset span{padding:0 12px}label.sw{gap:8px;font-size:15px}header{row-gap:8px}#cats{grid-template-columns:repeat(5,minmax(0,1fr));max-width:330px;margin-top:8px}button.main{flex:1 1 auto}
+#cats>svg:nth-child(-n+5){border-bottom:8px solid var(--ledge);margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Time in words</h1>
+  <div class="opts">
+    <fieldset id="modes" aria-label="Game mode"><label><input type="radio" name="mode" id="m-classic" value="classic" checked><span>Classic</span></label><label><input type="radio" name="mode" id="m-crazy" value="crazy"><span>Crazy</span></label></fieldset>
+    <label class="sw"><input type="checkbox" id="h24"> 24-hour digital clock</label>
+  </div>
+</header>
+<section id="stage" aria-label="Rooftop with two clocks">
+  <svg id="scene" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x2="0" y2="1"><stop style="stop-color:var(--s1)"/><stop offset=".55" style="stop-color:var(--s2)"/><stop offset=".9" style="stop-color:var(--s3)"/></linearGradient></defs>
+    <rect x="-1000" y="-300" width="3000" height="800" fill="url(#sky)"/>
+    <circle cx="560" cy="330" r="88" fill="var(--sun)"/>
+    <path d="M90 150q30-22 66-10 34-26 74 0 34-8 52 10ZM700 96q26-18 56-8 30-20 62 2 26-6 44 6Z" fill="#fff" opacity=".28"/>
+    <g id="city"></g>
+  </svg>
+  <svg id="lights" aria-hidden="true"><defs><pattern id="lamp" width="260" height="52" patternUnits="userSpaceOnUse"><path d="M0 2Q130 56 260 2" fill="none" stroke="#12293a" stroke-width="2"/><g fill="#fff1d6"><circle cx="38" cy="20" r="9" opacity=".3"/><circle cx="99" cy="33" r="9" opacity=".3"/><circle cx="161" cy="33" r="9" opacity=".3"/><circle cx="222" cy="20" r="9" opacity=".3"/><circle cx="38" cy="20" r="4.500"/><circle cx="99" cy="33" r="4.500"/><circle cx="161" cy="33" r="4.500"/><circle cx="222" cy="20" r="4.500"/></g></pattern></defs><rect width="100%" height="52" fill="url(#lamp)"/></svg>
+  <div id="clocks">
+    <div id="analog"></div>
+    <div id="digital"></div>
+  </div>
+  <div id="cats" role="img"></div>
+  <div id="deck"></div>
+  <canvas id="zoo" role="img" aria-label="Cats on the roof"></canvas>
+  <div id="tags" aria-hidden="true"></div>
+  <p id="wait" hidden></p>
+</section>
+<main>
+  <form id="ask" autocomplete="off">
+    <label for="answer">What time is it? Write it in words.</label>
+    <div class="row">
+      <input id="answer" type="text" placeholder="It’s …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button class="main" id="go">Check</button>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="row aid">
+      <span id="count"></span>
+      <div><button type="button" id="hint">Hint</button><button type="button" id="show">Show answer</button><button type="button" id="stop">Stop</button></div>
+    </div>
+  </form>
+  <section id="end" hidden>
+    <h2 id="score" tabindex="-1"></h2>
+    <p id="sum"></p>
+    <ul id="miss"></ul>
+    <div class="row"><button class="main" id="again">New round</button><button type="button" id="redo">Practise these again</button></div>
+  </section>
+  <details>
+    <summary>How to write the time</summary>
+    <ul id="guide"></ul>
+    <p>Up to half past, use “past” with the hour that has gone. After that, use “to” with the hour that is coming.</p>
+  </details>
+</main>
+<script>
+{
+/* ---- Language: only the past / to / o'clock form is accepted ---- */
+const N='twelve one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three'.split(' ');
+const MIN={5:'five',10:'ten',15:'fifteen',20:'twenty',25:'twenty-five',30:'thirty',35:'thirty-five',40:'forty',45:'forty-five',50:'fifty',55:'fifty-five'};
+const hour=h=>N[h%12];
+// The form we teach.
+const best=(h,m)=>m===0?`${hour(h)} o'clock`:m===15?`quarter past ${hour(h)}`:m===30?`half past ${hour(h)}`:m===45?`quarter to ${hour(h+1)}`:m<30?`${MIN[m]} past ${hour(h)}`:`${MIN[60-m]} to ${hour(h+1)}`;
+const norm=s=>s.toLowerCase().replace(/['’‘`´]/g,'').replace(/[-‐‑–—.,!?]/g,' ').replace(/\s+/g,' ').trim().replace(/^(its|it is|the time is) /,'').replace(/\bo clock\b/,'oclock');
+// Accepted answers.
+function ways(h,m){
+  const b=best(h,m);
+  return!m||m===30?[b]:m%30===15?[b,'a '+b]:[b,b.replace(/ (past|to) /,' minutes $1 ')];
+}
+// Recognised but not accepted, each with the reason to show: [phrase, reason].
+function others(h,m){
+  const H=hour(h),X=m<30?H:hour(h+1),n=m<30?m:60-m,w=MIN[n];
+  if(!m)return h%12?[]:['noon','midday','midnight','twelve noon','twelve midnight'].map(x=>[x,'Write it with “o’clock”.']);
+  const say='Write it with '+(m===30?'“half past”.':m<30?'“past”.':'“to”.');
+  const out=(m<10?['oh ','o ','zero ']:['']).map(z=>[`${H} ${z}${MIN[m]}`,say]);
+  if(m===30)return out;
+  const u=n===15?['quarter','a quarter',w,w+' minutes']:[w,w+' minutes'];
+  if(n===15)out.push(...[w,w+' minutes'].map(a=>[`${a} ${m<30?'past':'to'} ${X}`,'Use “quarter” for fifteen minutes.']));
+  for(const a of u)for(const c of m<30?['after']:['till','til','of','before'])out.push([`${a} ${c} ${X}`,`Use “${m<30?'past':'to'}”, not “${c}”.`]);
+  return out;
+}
+const others24=(h,m)=>h<13?[]:(m?(m<10?['oh ','o ','zero ']:['']).map(z=>`${N[h]} ${z}${MIN[m]}`):[`${N[h]} hundred`,`${N[h]} hundred hours`]).map(x=>[x,`Write it with ${!m?'“o’clock”':m===30?'“half past”':m<30?'“past”':'“to”'} and an hour from one to twelve.`]);
+const READ=new Map();
+for(let h=0;h<12;h++)for(let m=0;m<60;m+=5)for(const w of[...ways(h,m),...others(h,m).map(o=>o[0])])READ.set(norm(w),[h,m]);
+const VOCAB=new Set([...READ.keys(),...N.map(norm)].join(' ').split(' ').concat('hundred','hours','minute','and','the','am','pm','in','at','morning','afternoon','evening','night','thirty'));
+const pad=m=>String(m).padStart(2,'0'),clock12=(h,m)=>`${h%12||12}:${pad(m)}`;
+
+// Returns {ok, note} for a right answer, {free, note} for a nudge, {note} for a mistake.
+function judge(raw,h,m){
+  const s=norm(raw);
+  if(!s)return{free:1,note:'Type the time in words first.'};
+  if(/\d/.test(s))return{free:1,note:'Write the numbers as words, without digits.'};
+  const hit=ways(h,m).find(w=>norm(w)===s);
+  if(hit){
+    const low=raw.toLowerCase(),comp=hit.match(/\w+-\w+/g)||[],lost=comp.find(c=>!/[-‐‑–]/.test(low));
+    const note=lost?`Small detail: “${lost}” has a hyphen.`:/o'clock/.test(hit)&&!/o['’‘`´]clock/.test(low)?'Small detail: “o’clock” has an apostrophe.':'';
+    return{ok:1,note};
+  }
+  const odd=s.split(' ').find(w=>!VOCAB.has(w));
+  if(odd)return{note:`Check the spelling of “${odd}”.`};
+  if(/\b(am|pm|morning|afternoon|evening|night)$/.test(s))return{free:1,note:'Leave out the part of the day. Just the time is enough.'};
+  const half=s.match(/^half (\w+)$/);
+  if(half&&N.indexOf(half[1])>=0){
+    const x=N.indexOf(half[1])%12;
+    return{note:x===h%12&&m===30?'Close! People say that informally, but write “half past”.':`In English, “half ${half[1]}” means ${clock12(x,30)}. Write “half past” with the hour that has gone.`};
+  }
+  if(s===hour(h)&&!m)return{note:'Right hour. One word is still missing.'};
+  const near=[...others(h,m),...others24(h,m)].find(o=>norm(o[0])===s);
+  if(near)return{note:`That is the right time, but not the form we practise. ${near[1]}`};
+  if(/ (past|to) (thirteen|(four|fif|six|seven|eigh|nine)teen|twenty( one| two| three)?)$/.test(s)||/^(thirteen|\w+teen|twenty.*) oclock$/.test(s))return{note:'Use an hour from one to twelve, also when the digital clock shows 24 hours.'};
+  const got=READ.get(s);
+  if(got){
+    const says=`You wrote ${clock12(...got)}.`;
+    if(got[1]===m)return{note:`${says} The minutes are right, but check the hour.`+(m>30?' After half past, use the hour that is coming.':'')};
+    if(got[0]===h%12)return{note:`${says} The hour is right, but check the minutes.`};
+    return{note:`${says} Look at both clock hands again.`};
+  }
+  return{note:m?'That isn’t a complete time. Use minutes, then “past” or “to”, then the hour.':'That isn’t a complete time. Look at the long hand: it points straight up.'};
+}
+
+/* ---- Drawing ---- */
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+const typo=s=>s.replace("'",'’');
+const pt=(a,r)=>{const t=a*Math.PI/180;return[(110+r*Math.sin(t)).toFixed(1),(110-r*Math.cos(t)).toFixed(1)]};
+function drawAnalog(h,m,hint){
+  let k='';
+  for(let i=0;i<60;i++){const b=i%5===0,[x,y]=pt(i*6,b?85:88),[X,Y]=pt(i*6,91);k+=`<path d="M${x} ${y}L${X} ${Y}" stroke="#12293a" stroke-width="${b?4:1.5}"/>`}
+  for(let i=1;i<=12;i++){const[x,y]=pt(i*30,73);k+=`<text x="${x}" y="${+y+6.5}" text-anchor="middle" font-size="18" font-weight="800" fill="#12293a">${i}</text>`}
+  const halves=hint?`<path d="M110 18A92 92 0 0 1 110 202Z" fill="#c5e3e5"/><path d="M110 18A92 92 0 0 0 110 202Z" fill="#fbd3c9"/>`:'';
+  const hand=(a,l,w,c)=>`<g transform="rotate(${a} 110 110)"><rect x="${110-w/2}" y="${110-l}" width="${w}" height="${l+16}" rx="${w/2.6}" fill="${c}"/></g>`;
+  $('analog').innerHTML=`<svg viewBox="0 0 220 220" role="img" aria-label="Analog clock showing ${clock12(h,m)}" font-family="Outfit,Arial,sans-serif">
+  <g><circle cx="110" cy="110" r="109" fill="#0e2233"/><circle cx="110" cy="110" r="101" fill="#e9b7a4"/><circle cx="110" cy="110" r="97" fill="#fff"/>${halves}${k}
+  ${hand((h%12)*30+m/2,40,8,'#12293a')}${hand(m*6,62,5,'#c43a5c')}<circle cx="110" cy="110" r="7" fill="#12293a"/><circle cx="110" cy="110" r="2.500" fill="#e9b7a4"/>${hint?`<g stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke" font-size="17" font-weight="800" fill="#12293a" text-anchor="middle"><text x="134" y="150">past</text><text x="87" y="150">to</text></g>`:''}</g></svg>`;
+}
+const SEG={a:'M8 4H32',b:'M36 8V32',c:'M36 40V64',d:'M8 68H32',e:'M4 40V64',f:'M4 8V32',g:'M8 36H32'};
+const ON=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+function drawDigital(h,m,is24){
+  const t=is24?pad(h):String(h%12||12).padStart(2),d=[...t,...pad(m)],xs=[34,84,146,196];
+  const seg=d.map((c,i)=>`<g transform="translate(${xs[i]} 38)">`+Object.keys(SEG).map(s=>`<path d="${SEG[s]}" stroke="${c!==' '&&ON[c].includes(s)?'#fff3e6':'#ffffff12'}"/>`).join('')+'</g>').join('');
+  $('digital').innerHTML=`<svg viewBox="0 0 270 144" role="img" aria-label="Digital clock showing ${t.trim()}:${pad(m)}"><rect width="270" height="144" rx="12" fill="#0e2233"/><rect x="7" y="7" width="256" height="130" rx="7" fill="#e9b7a4"/><rect x="11" y="11" width="248" height="122" rx="5" fill="#183a50"/>
+  <g fill="none" stroke-width="7" stroke-linecap="round">${seg}</g><g fill="#fff3e6"><circle cx="135" cy="62" r="4.500"/><circle cx="135" cy="88" r="4.500"/></g></svg>`;
+}
+/* Ten cats: name, pose, fur, markings, chest, eyes, pattern. */
+const CATS=[['Luna','sit','#23222b','#15141b','#2f2e39','#d9c25a',''],['Miso','loaf','#d98a4e','#b0652f','#f0c39a','#7d9a4a','tabby'],['Juno','back','#8d949e','#6b727d','#a9afb8','',''],['Pepper','sit','#2b2a33','#18171e','#f3efec','#9cc7a4','tux'],['Cleo','sit','#ead9c5','#5b4138','#f3e8da','#6fa9d6','point'],
+['Olive','back','#8b7359','#57442f','#a08a70','','tabby'],['Nova','loaf','#f3efea','#d6cdc5','#fff','#6fa9d6',''],['Ziggy','sit','#f3ece4','#3a3338','#fff','#c99a3c','calico'],['Clover','loaf','#7e8793','#59616d','#98a1ac','#d9b04a','tabby'],['Robin','sit','#c97b43','#96522a','#f4dcc3','#8ba84f','tabby']];
+const FACE='M50 53C38 53 30 46 30 35L31 13 42 22Q50 19 58 22L69 13 70 35C70 46 62 53 50 53Z';
+function cat(i,end){
+  const[,pose,c,d,b,e,p]=CATS[i],back=pose==='back',line=`fill="none" stroke="${d}" stroke-linecap="round"`;
+  const ears=p==='point'?`<path d="M31 32 31 13 42 22ZM69 32 69 13 58 22Z" fill="${d}"/>`:back?'':`<path d="M34 25V18L39 23ZM66 25V18L61 23Z" fill="#c98b86"/>`;
+  const mark=p==='tabby'?`<path d="M50 21v8M44 22v5M56 22v5${back?'':'M31 40h5M69 40h-5'}" ${line} stroke-width="2.200"/>`:p==='calico'?`<path d="M51 20.500 58 22 69 13 70 34Q58 38 54 30Z" fill="${d}"/><path d="M31 13 42 22 38 30 30 33Z" fill="#cc7d45"/>`:p==='point'?`<path d="M50 31Q60 36 59 45 56 53 50 53T41 45Q40 36 50 31Z" fill="${d}"/>`:p==='tux'?`<path d="M50 36Q53 43 60 47 57 53 50 53T40 47Q47 43 50 36Z" fill="${b}"/>`:'';
+  const dark=i===0||p==='point'?'#ffffffaa':'#2b2228';
+  const eyes=back?'':end||pose==='loaf'?`<path d="M35 37q5 3 9 0M56 37q5 3 9 0" fill="none" stroke="${dark}" stroke-width="1.800" stroke-linecap="round"/>`:`<path d="M34.500 36Q39 30.500 45 37 39 41 34.500 36ZM65.500 36Q61 30.500 55 37 61 41 65.500 36Z" fill="${e}"/><ellipse cx="40" cy="36" rx="1.500" ry="3" fill="#15141b"/><ellipse cx="60" cy="36" rx="1.500" ry="3" fill="#15141b"/>`;
+  const muzzle=back?'':`<path d="M47.800 42.500h4.400L50 45Z" fill="#b9696a"/><path d="M50 45v2M50 47q-2 2-4 1M50 47q2 2 4 1" fill="none" stroke="${dark}" stroke-width="1"/><path d="M36 44 22 42M36 46 23 48M64 44 78 42M64 46 77 48" stroke="#ffffff88" stroke-width=".7"/>`;
+  // One warm light from the sunset, on the right side of every cat.
+  const head=`<path d="${FACE}" fill="${c}"/>${mark}${ears}${eyes}${muzzle}<path d="M69 14 70 35C70 43 66 48 61 51" fill="none" stroke="#ffc9b0" stroke-width="1.800" opacity=".8"/>`;
+  if(pose==='loaf')return`<path d="M82 106Q97 110 93 124T97 143" fill="none" stroke="${p?d:c}" stroke-width="7" stroke-linecap="round"/><path d="M12 112Q8 74 40 72 90 68 92 100 92 109 87 112Z" fill="${c}"/>${p==='tabby'?`<path d="M62 72q5 8 3 16M72 74q5 8 3 16M81 79q4 7 2 14" ${line} stroke-width="3"/>`:''}<path d="M20 112Q22 102 32 104T42 112Z" fill="${b}"/><path d="M64 71Q90 74 92 98" fill="none" stroke="#ffc9b0" stroke-width="2" opacity=".8"/><g transform="translate(-17 41)">${head}</g>`;
+  const body='M50 42C64 45 72 66 73 88Q75 105 72 112H28Q25 105 27 88C28 66 36 45 50 42Z';
+  return`<path d="${back?'M52 106Q58 116 52 128T58 148':'M68 107Q84 108 81 124T87 146'}" fill="none" stroke="${p&&p!=='tux'?d:c}" stroke-width="7" stroke-linecap="round"/><path d="${body}" fill="${c}"/>${back?(p==='tabby'?`<path d="M50 58v44M37 68q6 5 8 0M63 68q-6 5-8 0M33 82q8 5 12 0M67 82q-8 5-12 0" ${line} stroke-width="3"/>`:''):`<path d="M50 50Q61 58 59 84L57 112H43L41 84Q39 58 50 50Z" fill="${b}"/>${p==='tabby'?`<path d="M30 84q6 2 8 0M29 94q6 2 8 0M70 84q-6 2-8 0" ${line} stroke-width="2.600"/>`:''}${p==='calico'?'<path d="M63 57Q73 70 73 92 62 88 63 57Z" fill="#cc7d45"/>':''}<path d="M50 88V111" stroke="${d}" stroke-width="1.500" opacity=".6"/><path d="M36 112q0-6 7-6t7 6q0-6 7-6t7 6Z" fill="${p==='point'?d:b}"/>`}<path d="M62 50Q72 68 73 90 74 104 72 111" fill="none" stroke="#ffc9b0" stroke-width="2" opacity=".8"/>${back?`<g transform="translate(0 0)">${head}</g>`:head}`;
+}
+const PLANT='<path d="M50 92Q34 84 32 66 48 70 50 92ZM50 92Q66 84 69 62 52 68 50 92ZM50 92Q43 74 51 56 59 74 50 92Z" fill="#4f8f83"/><path d="M38 92H62L59 112H41Z" fill="#c77f6b"/><path d="M36 90H64V96H36Z" fill="#db9682"/>';
+// Skyline in three layers: [x, width, height] per building.
+const CITY=[['far',[[-60,90,150],[40,60,190],[110,90,140],[210,50,215],[270,100,160],[380,70,200],[460,60,130],[610,80,175],[700,50,230],[760,90,165],[860,60,205],[930,110,150]]],['mid',[[-80,120,95],[50,70,140],[130,80,105],[225,90,150],[330,60,90],[640,70,120],[720,100,85],[830,70,155],[910,120,105]]],['near',[[-90,150,60],[70,110,88],[190,70,50],[270,120,72],[680,90,62],[780,110,92],[900,140,58]]]];
+$('city').innerHTML=CITY.map(([k,l],z)=>l.map(([x,w,h],n)=>{
+  const y=440-h;let o=`<rect x="${x}" y="${y}" width="${w}" height="${h+80}" fill="var(--${k})"/>`;
+  if(n%3===1)o+=`<path d="M${x+w/2} ${y}v-24" stroke="var(--${k})" stroke-width="3"/>`;
+  if(z)for(let a=x+11;a<x+w-12;a+=17)for(let b=y+12;b<440;b+=20)if((a*7+b*13+n*5)%5<2)o+=`<rect x="${a}" y="${b}" width="7" height="10" fill="var(--lit)" opacity="${z>1?.9:.6}"/>`;
+  return o}).join('')).join('');
+function drawCats(res,total,fresh,end){
+  let o='';
+  for(let i=0;i<10;i++){
+    const v=res[i],now=i===res.length&&i<total;
+    o+=`<svg viewBox="0 0 100 112">${now?'<rect x="26" y="106" width="48" height="6" rx="3" fill="#fff1d6"/>':''}${v?`<g class="${i===fresh?'pop':''}">${cat(i,end)}</g>`:v===0?PLANT:''}</svg>`;
+  }
+  const here=res.map((v,i)=>v?CATS[i][0]:'').filter(Boolean);
+  $('cats').setAttribute('aria-label',here.length?`Cats on the ledge: ${here.join(', ')}`:'An empty roof ledge');
+  $('cats').innerHTML=o;
+}
+
+/* ---- 3D cats (Three.js, loaded once the page is up) ----
+   Crazy mode: a whole roof to roam. Classic mode: a ledge, where every cat idles in its own place.
+   Until the library is there, or if it can't load, classic mode shows the drawn cats from drawCats.
+   World units: a standing cat is about 1 high. x runs right, y up, z towards the viewer; the wall
+   under the clocks is at z = -deep. Cat models use 50 units per world unit, nose towards +x. */
+const NAMES=[...CATS.map(c=>c[0]),...'Suki Milo Nala Ginger Felix Willow Domino Maple Salem Poppy Jasper Hazel Smokey Coco Loki Freya Toffee Pip Shadow Basil Mango Iris Otis Saffron Echo Tilly Rusty Dusty Indie Bean Koko Mabel Socks Biscuit Storm Marble'.split(' ')];
+const ROOF=(()=>{
+  const LIB='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',SRI='sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==';
+  const PI=Math.PI,TAU=PI*2,{sin,cos,min,max,abs,hypot,atan2,sqrt,exp}=Math;
+  const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>a-TAU*Math.round(a/TAU);
+  const calm=matchMedia('(prefers-reduced-motion:reduce)'),VIEW=-PI/2; // VIEW: the heading that faces the viewer
+  let T3=null,loading=null,failed=false,on=false,raf=0,last=0,now=0,want=[],herd=[];
+  let ren,scene,cam,sun,fill,sky,set,mat,heads=[],coats=[],index;
+  // Camera: looks straight ahead with a shifted lens, so upright things stay upright, like the clocks.
+  let W=0,H=0,f=1,camY=1,camZ=1,hor=0,deep=6,WALL=.55,spots=[],blocks=[];
+  let ledge=false,places=[],rows=[],marks=null,state={now:-1,missed:[]},dirty=true;
+  const scaleAt=z=>f/(camZ-z),half=z=>W/2/scaleAt(z),toScreen=(x,y,z)=>{const s=scaleAt(z);return[W/2+x*s,hor+(camY-y)*s,s]};
+
+  /* Poses: hip x y r, chest x y r, head x y pitch, feet x y (near front, far front, near back, far back),
+     tail bend x y, tail tip x y, eyes open, flat hind feet, front and back foot spread, roll, sideways curl. */
+  const POSE={
+    stand:[-16,23,9,14,24,8.6,27,37,0,16,0,13,0,-15,0,-19,0,-34,27,-44,42,1,0,4.2,5,0,0],
+    run:[-17,22,8.8,16,22,8.4,32,31,0,18,0,14,0,-16,0,-20,0,-35,29,-52,31,1,0,4,4.6,0,0],
+    sit:[-9,11,11,5,25,8.4,12,41,0,10,0,10,0,4,0,4,0,-24,4,-36,4,1,1,3.6,8.5,0,.004],
+    lie:[-15,9.5,9.6,11,10.5,8.8,22,24,0,25,0,23,0,-3,0,-3,0,-33,4,-46,4,1,1,5,9,0,.008],
+    sleep:[-12,9.5,10.5,9,9,9,23,10,.25,17,0,15,0,0,0,0,0,-28,4,-47,4,0,1,4,7,0,.052],
+    flop:[-15,8.6,9.5,13,8.6,8.8,27,11,0,21,-7,25,-9,-7,-9,-13,-7,-33,7,-47,9,1,0,3,3.5,1.4,.012],
+    stretch:[-16,26,9,12,12,8.4,25,16,-.1,31,0,30,0,-15,0,-18,0,-28,42,-20,56,0,0,5,5,0,0],
+    crouch:[-15,14,9.6,12,12.5,8.8,26,21,.05,17,0,14,0,-9,0,-11,0,-33,8,-48,13,1,.5,4.5,7,0,0],
+    air:[-17,25,9,15,28,8.4,30,38,.1,32,20,28,18,-32,14,-35,12,-36,30,-54,27,1,0,4,4.5,0,0],
+    groom:[-9,11,11,5,25,8.4,13,38,.45,19,30,10,0,4,0,4,0,-24,4,-36,4,0,1,3,8.5,0,.006],
+    roll:[-15,10,9.6,12,10,8.8,26,12,-.3,15,-9,10,-7,-9,-10,-14,-8,-31,6,-45,8,1,0,5,6,PI*.97,0],
+    spin:[-13,21,9,11,21,8.6,24,30,.1,14,0,10,0,-13,0,-17,0,-28,24,-41,27,1,0,4,4.6,0,.05]};
+
+  /* ---- Cat geometry: tubes along the spine, tail and legs, rebuilt every frame ---- */
+  const TUBES=[['body',26,16],['tail',14,8],['leg',12,8],['leg',12,8],['leg',12,8],['leg',12,8]],VERTS=TUBES.reduce((s,t)=>s+t[1]*t[2],0);
+  const ring=new Float32Array(26*6);
+  let pos,nor,vi;
+  const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+  // pts: control points [x, y, z, radius, width]. k bends the whole cat sideways along an arc.
+  function tube(pts,n,m,k){
+    const L=pts.length-1;
+    for(let i=0;i<n;i++){
+      const u=i/(n-1)*L,j=min(L-1,Math.floor(u)),t=u-j,a=pts[max(0,j-1)],b=pts[j],c=pts[j+1],d=pts[min(L,j+2)],o=i*6;
+      const x=cr(a[0],b[0],c[0],d[0],t),y=cr(a[1],b[1],c[1],d[1],t),z=cr(a[2],b[2],c[2],d[2],t),q=x*k;
+      if(abs(k)<1e-4){ring[o]=x;ring[o+2]=z}else{ring[o]=(1/k-z)*sin(q);ring[o+2]=1/k-(1/k-z)*cos(q)}
+      ring[o+1]=y;ring[o+3]=max(.05,cr(a[3],b[3],c[3],d[3],t));ring[o+4]=lerp(b[4],c[4],t);ring[o+5]=q;
+    }
+    for(let i=0;i<n;i++){
+      const o=i*6,p=max(0,i-1)*6,q=min(n-1,i+1)*6;
+      let tx=ring[q]-ring[p],ty=ring[q+1]-ring[p+1],tz=ring[q+2]-ring[p+2];const len=hypot(tx,ty,tz)||1,dr=clamp((ring[q+3]-ring[p+3])/len,-3,3);tx/=len;ty/=len;tz/=len;
+      let sx=-sin(ring[o+5]),sy=0,sz=cos(ring[o+5]);const dt=sx*tx+sz*tz;sx-=tx*dt;sy-=ty*dt;sz-=tz*dt;const sl=hypot(sx,sy,sz)||1;sx/=sl;sy/=sl;sz/=sl;
+      const ux=sy*tz-sz*ty,uy=sz*tx-sx*tz,uz=sx*ty-sy*tx,r=ring[o+3],w=ring[o+4];
+      for(let j=0;j<m;j++){
+        const a=j/m*TAU,c=cos(a),s=sin(a);
+        pos[vi]=ring[o]+ux*c*r+sx*s*r*w;pos[vi+1]=ring[o+1]+uy*c*r+sy*s*r*w;pos[vi+2]=ring[o+2]+uz*c*r+sz*s*r*w;
+        const nx=ux*c+sx*s/w-tx*dr,ny=uy*c+sy*s/w-ty*dr,nz=uz*c+sz*s/w-tz*dr,nl=hypot(nx,ny,nz)||1;
+        nor[vi]=nx/nl;nor[vi+1]=ny/nl;nor[vi+2]=nz/nl;vi+=3;
+      }
+    }
+  }
+  // Middle joint of a two-part limb. side 1 bends forwards, -1 backwards.
+  function joint(x0,y0,x1,y1,l,side,low){
+    const dx=x1-x0,dy=y1-y0,d=clamp(hypot(dx,dy),.1,2*l-.1),h=sqrt(l*l-d*d/4)*side;
+    return[x0+dx/2-dy/d*h,max(low,y0+dy/2+dx/d*h)];
+  }
+  function sculpt(c,p,tz1,tz2){
+    pos=c.geo.attributes.position.array;nor=c.geo.attributes.normal.array;vi=0;
+    const[hx,hy,hr,cx,cy,cr2,kx,ky]=p,k=p[26],dl=hypot(cx-hx,cy-hy)||1,ax=(cx-hx)/dl,ay=(cy-hy)/dl,low=p[25]>.3?-99:2.6,flat=p[22];
+    tube([[hx-ax*hr,hy-ay*hr,0,.1,.9],[hx-ax*hr*.7,hy-ay*hr*.7,0,hr*.7,.9],[hx,hy,0,hr,.92],[(hx+cx)/2,(hy+cy)/2,0,(hr+cr2)*.48,.92],[cx,cy,0,cr2,.88],[lerp(cx,kx,.55)+ax,lerp(cy,ky,.55)-ay,0,6.6,.92],[kx-1,ky-1,0,5.4,1]],26,16,k);
+    const tx=hx-ax*hr*.75,ty=hy-ay*hr*.75+2;
+    tube([[tx+3,ty,0,2.8,1],[tx,ty,0,2.7,1],[p[17],p[18],tz1,2.5,1],[p[19],p[20],tz2,2.2,1],[p[19]+(p[19]-p[17])*.18,p[20]+(p[20]-p[18])*.18,tz2+(tz2-tz1)*.2,.3,1]],14,8,k);
+    for(const s of[1,-1]){
+      const i=s>0?9:11,x=p[i],y=p[i+1],sx=cx+1,sy=cy-2,e=joint(sx,sy,x-.5,y+4.2,10.5,-1,low);
+      tube([[sx,sy+2,s*4.2,4.6,1],[sx,sy-1,s*4.6,4.8,.9],[e[0],e[1],s*(p[23]+.6),3.4,1],[x-.6,y+4.4,s*p[23],2.4,1],[x+1.2,y+2.3,s*p[23],2.9,1.1],[x+5,y+1.9,s*p[23],.4,1.2]],12,8,k);
+    }
+    for(const s of[1,-1]){
+      const i=s>0?13:15,x=p[i],y=p[i+1],sx=hx-.5,sy=hy-1,ox=x+lerp(-4.5,-9,flat),oy=y+lerp(8.5,2.6,flat),e=joint(sx,sy,ox,oy,10.5,1,low);
+      tube([[sx-1,sy+3,s*4,6,1],[sx,sy,s*5,7,.85],[e[0],e[1],s*(p[24]+1),5,.85],[ox,oy,s*p[24],2.5,1],[x,y+2.4,s*p[24],2.9,1.1],[x+4.5,y+1.9,s*p[24],.4,1.2]],12,8,k);
+    }
+    c.geo.attributes.position.needsUpdate=c.geo.attributes.normal.needsUpdate=true;
+    // The head rides on the end of the bent spine.
+    const q=kx*k,b=abs(k)<1e-4;c.head.position.set(b?kx:sin(q)/k,ky,b?0:(1-cos(q))/k);
+    c.head.rotation.set(0,c.look-q,-p[8]-c.nod);
+  }
+  // Fur colours for the tubes: u runs along the part, a is the angle from its top (0) to its underside (pi).
+  function paint(k){
+    const[,,fur,mark,chest,,pat]=CATS[k],C=h=>new T3.Color(h),F=C(fur),M=C(mark),B=C(chest),O=C('#cc7d45'),out=new Float32Array(VERTS*3);let v=0;
+    TUBES.forEach(([part,n,m],q)=>{for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+      const u=i/(n-1),r=j/m*TAU,a=min(r,TAU-r),s=r<PI?1:-1;let c=F;
+      if(part==='body'){
+        if(pat==='tabby')c=a>2.3?B:a<2&&sin(u*42+(a*.7))>.45?M:F;
+        else if(pat==='calico')c=a>2.2?F:sin(u*9+s*1.7)+cos(a*2+u*5)>1.05?M:sin(u*8-s*1.1+3)>.62?O:F;
+        else if(pat==='tux')c=u>.6&&a>1.75?B:F;
+        else if(pat==='point')c=u<.14?M.clone().lerp(F,.35):F;
+        else c=a>2.4?B:F;
+      }else if(part==='tail')c=pat==='tabby'?(u>.85||sin(u*30)>.2?M:F):pat==='point'||pat==='calico'?M:F;
+      else c=pat==='point'?(u>.5?M:F):pat==='tux'?(u>.74?B:F):pat==='tabby'?(u>.8?B:u>.15&&sin(u*34)>.55?M:F):pat==='calico'?(q===3?O:q===4&&u<.6?M:F):F;
+      out[v++]=c.r;out[v++]=c.g;out[v++]=c.b}});
+    return new T3.BufferAttribute(out,3);
+  }
+  // Join parts into one vertex-coloured geometry. col is a colour, or a function of the vertex position.
+  function merge(parts){
+    const P=[],N=[],C=[],I=[],v=new T3.Vector3;
+    for(const[g,col,m]of parts){
+      if(m)g.applyMatrix4(m);const o=P.length/3,p=g.attributes.position,n=g.attributes.normal;
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const c=typeof col==='function'?col(v):col;P.push(v.x,v.y,v.z);N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(c.r,c.g,c.b)}
+      for(const i of g.index.array)I.push(i+o);g.dispose();
+    }
+    const g=new T3.BufferGeometry;g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('normal',new T3.Float32BufferAttribute(N,3));g.setAttribute('color',new T3.Float32BufferAttribute(C,3));g.setIndex(I);return g;
+  }
+  const at=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new T3.Matrix4().compose(new T3.Vector3(x,y,z),new T3.Quaternion().setFromEuler(new T3.Euler(rx,ry,rz)),new T3.Vector3(sx,sy,sz));
+  function headOf(k){
+    const[,,fur,mark,chest,eye,pat]=CATS[k],C=h=>new T3.Color(h),F=C(fur),M=C(mark),B=C(chest),O=C('#cc7d45'),K=C('#17151c'),PINK=C('#c98b86'),WH=C('#ffffff');
+    const ball=(a=16,b=12)=>new T3.SphereGeometry(1,a,b);
+    const skin=v=>pat==='tabby'?(v.y>3&&(abs(v.z)<.9||abs(abs(v.z)-3.2)<.8)||abs(v.z)>7&&abs(v.y-.5)<.8?M:F):pat==='calico'?(v.y>.5&&v.z>1?M:v.y>1.5&&v.z<-1.5?O:F):pat==='point'?(hypot(v.y+1,v.z)<5.6&&v.x>0?M:F):pat==='tux'?(v.x>2&&v.y<4&&abs(v.z)<2.2+max(0,-v.y)*1.1?B:F):F;
+    const snout=pat==='point'?M:pat==='tux'||pat==='tabby'||pat==='calico'?B:F,ear=s=>pat==='point'?M:pat==='calico'?(s>0?M:O):F;
+    const parts=[[ball(40,28),skin,at(0,0,0,0,0,0,9.6,8.6,10)],[ball(),snout,at(6.6,-2.8,0,0,0,0,4.4,3.3,4.6)],[ball(),PINK,at(10.7,-1.3,0,0,0,0,.9,.8,1.3)]];
+    for(const s of[1,-1]){
+      parts.push([new T3.ConeGeometry(4.3,9.5,18),ear(s),at(-.8,9.6,s*6,s*.3,0,.08,.55,1,1)],[new T3.ConeGeometry(2.9,7,14),PINK,at(.7,9.1,s*5.9,s*.3,0,.08,.4,1,1)]);
+      for(const a of[-.16,.02,.2])parts.push([new T3.BoxGeometry(.18,.18,9),WH,at(8,-2.6+a*6,s*7.5,a*s*-1,s*.35,0)]);
+    }
+    const open=[],shut=[];
+    for(const s of[1,-1]){
+      open.push([ball(),C(eye||'#d9c25a'),at(7.6,1.5,s*4.3,0,-s*.46,0,1.5,2.1,2.5)],[ball(),K,at(8.75,1.5,s*4.15,0,-s*.46,0,.7,1.75,.95)],[ball(8,6),WH,at(9.3,2.3,s*3.7,0,0,0,.35,.5,.5)]);
+      shut.push([new T3.TorusGeometry(2.1,.33,6,12,PI),k===0||k===3||pat==='point'?C('#cfc6c4'):K,at(8.3,2.3,s*4.2,PI,PI/2-s*.46,0)]);
+    }
+    return[merge(parts),merge(open),merge(shut)];
+  }
+
+  /* ---- Scene ---- */
+  const css=v=>{const e=$('zoo');e.style.color=`var(${v})`;return getComputedStyle(e).color};
+  const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T3.CanvasTexture(c);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=8;return t};
+  function init(){
+    T3=window.THREE;
+    ren=new T3.WebGLRenderer({canvas:$('zoo'),antialias:true,alpha:true});
+    ren.shadowMap.enabled=true;ren.shadowMap.type=T3.PCFSoftShadowMap;
+    scene=new T3.Scene;cam=new T3.Camera;scene.add(cam);
+    sky=new T3.HemisphereLight('#ffffff','#8a9aa0',1);sun=new T3.DirectionalLight('#ffffff',1);fill=new T3.DirectionalLight('#ffffff',1);
+    sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;sun.shadow.radius=4;
+    scene.add(sky,sun,sun.target,fill);
+    mat=new T3.MeshLambertMaterial({vertexColors:true});
+    index=[];let o=0;for(const[,n,m]of TUBES){for(let i=0;i<n-1;i++)for(let j=0;j<m;j++){const a=o+i*m+j,b=o+i*m+(j+1)%m;index.push(a,b,a+m,b,b+m,a+m)}o+=n*m}
+    index=new T3.BufferAttribute(new Uint16Array(index),1);
+    coats=CATS.map((_,k)=>paint(k));heads=CATS.map((_,k)=>headOf(k));
+    new MutationObserver(dress).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+    matchMedia('(prefers-color-scheme:dark)').addEventListener('change',dress);
+  }
+  function plant(to,x,y,z,k){
+    const g=new T3.Group,put=(geo,c,X,Y,Z)=>{const o=new T3.Mesh(geo,new T3.MeshLambertMaterial({color:c}));o.position.set(X,Y,Z);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+    put(new T3.CylinderGeometry(.42,.32,.6,20),'#c77f6b',0,.3,0);
+    for(let i=0;i<9;i++){const a=i/9*TAU,t=i%3*.18+.25,e=put(new T3.SphereGeometry(1,10,8),'#4f8f83',cos(a)*.26,.95+(i%3)*.14,sin(a)*.26);e.scale.set(.1,.46,.2);e.rotation.set(sin(a)*t*1.6,-a,-t)}
+    g.position.set(x,y,z);g.scale.setScalar(k);to.add(g);
+  }
+  // On the ledge: a light at the next free place, and a plant where a time was missed.
+  function mark(){
+    if(!T3||!ledge||!set)return;
+    if(marks){marks.removeFromParent();marks.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
+    marks=new T3.Group;set.add(marks);dirty=true;
+    const p=places[state.now];if(p){const o=new T3.Mesh(new T3.BoxGeometry(.72,.05,.2),new T3.MeshBasicMaterial({color:'#fff1d6'}));o.position.set(p.x,p.y+.025,.25);marks.add(o)}
+    for(const i of state.missed)if(places[i])plant(marks,places[i].x,places[i].y,0,.6);
+  }
+  // Floor, wall and furniture. Called again when the size or the theme changes.
+  function dress(){
+    if(!T3||!W)return;
+    if(set){scene.remove(set);set.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}})}
+    set=new T3.Group;scene.add(set);
+    const night=getComputedStyle(document.documentElement).colorScheme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
+    sky.color.set(night?'#9db7e0':'#f3f6fa');sky.groundColor.set(night?'#3c4a5c':'#a9a49e');sky.intensity=night?1.5:1.9;
+    sun.color.set(night?'#ffb9a8':'#ffd2b0');sun.intensity=night?1.1:1.9;fill.color.set(night?'#ffe2bd':'#ffffff');fill.intensity=night?.9:.9;
+    const wide=half(-deep)+2,add=(g,m,x,y,z,cast=true)=>{const o=new T3.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;set.add(o);return o};
+    const L=(c,map)=>new T3.MeshLambertMaterial(map?{map}:{color:c});
+    dirty=true;
+    if(ledge){
+      const flat=new T3.MeshBasicMaterial({color:css('--ledge')});
+      for(const w of rows){add(new T3.BoxGeometry(w.w,w.h,.94),flat,w.x,w.y-.05-w.h/2,0,false);add(new T3.BoxGeometry(w.w,.05,1),L(css('--edge')),w.x,w.y-.025,0,false)}
+      const w=half(0)+1;sun.target.position.set(0,.5,0);sun.position.set(3,6.5,-3.5);fill.position.set(-4,5,9);
+      Object.assign(sun.shadow.camera,{left:-w,right:w,top:5,bottom:-5,near:.5,far:30});sun.shadow.camera.updateProjectionMatrix();
+      mark();if(calm.matches)still();return;
+    }
+    const deck=css('--deck'),seam=css('--seam');
+    const tiles=canvasTex(512,512,c=>{c.fillStyle=deck;c.fillRect(0,0,512,512);for(let i=0;i<4;i++)for(let j=0;j<4;j++){c.fillStyle=(i*3+j*5)%4===1?'rgba(255,255,255,.07)':(i+j*3)%5===2?'rgba(0,0,0,.05)':'transparent';c.fillRect(i*128,j*128,128,128)}c.strokeStyle=seam;c.lineWidth=5;for(let i=0;i<=4;i++){c.beginPath();c.moveTo(i*128,0);c.lineTo(i*128,512);c.moveTo(0,i*128);c.lineTo(512,i*128);c.stroke()}});
+    tiles.wrapS=tiles.wrapT=T3.RepeatWrapping;tiles.repeat.set(wide*2/4,(deep+1.5)/4);
+    const fl=add(new T3.PlaneGeometry(wide*2,deep+1.5),L(0,tiles),0,0,(1.5-deep)/2,false);fl.rotation.x=-PI/2;
+    add(new T3.BoxGeometry(wide*2,WALL+3,.5),L(css('--mid')),0,(WALL-3)/2,-deep-.25);
+    add(new T3.BoxGeometry(wide*2,.08,.6),L(css('--edge')),0,WALL-.04,-deep-.25,false);
+    blocks=[];spots=spots.filter(s=>s.el);
+    const wood=()=>L(0,canvasTex(256,256,c=>{c.fillStyle='#b98a62';c.fillRect(0,0,256,256);c.fillStyle='#a87950';for(let i=0;i<4;i++)c.fillRect(0,i*64+58,256,6);c.strokeStyle='#8a5f3d';c.lineWidth=22;c.strokeRect(11,11,234,234)}));
+    const box=(x,z,w,h,m,seat=true)=>{add(new T3.BoxGeometry(w,h,w),m,x,h/2,z);blocks.push({x,z,r:w*.66});if(seat)spots.push({x,y:h,z,kind:'box',r:w})};
+    const zb=-deep+.66,xb=half(zb);
+    box(-xb*.74,zb,1.25,1.05,wood());box(-xb*.74+1.2,zb-.1,.95,.55,wood());
+    if(W>560)box(xb*.42,zb-.05,1.1,.7,L(css('--edge')));
+    const px=xb*.84;plant(set,px,0,zb,1);blocks.push({x:px,z:zb,r:.6});
+    const w=half(-deep)+1;sun.target.position.set(0,0,-deep/2);sun.position.set(3.5,7,-deep-4);fill.position.set(-4,6,9);
+    Object.assign(sun.shadow.camera,{left:-w,right:w,top:deep+3,bottom:-deep-3,near:.5,far:30});sun.shadow.camera.updateProjectionMatrix();
+    if(calm.matches)still();
+  }
+  function measure(){
+    if(!on||!T3)return;
+    const r=$('stage').getBoundingClientRect(),d=$('deck').getBoundingClientRect();if(!r.width)return;
+    const w0=W&&half(-deep/2),d0=deep;W=r.width;H=r.height;
+    const lens=()=>{const n=.5;cam.position.set(0,camY,camZ);cam.projectionMatrix.makePerspective(-W/2*n/f,W/2*n/f,hor*n/f,(hor-H)*n/f,n,80);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();ren.setPixelRatio(min(2,devicePixelRatio||1));ren.setSize(W,H,false)};
+    if(ledge){
+      // Line the ledge up with the places in #cats: one row of ten, or two rows of five on a phone.
+      const cells=[...$('cats').children].map(e=>{const q=e.getBoundingClientRect();return{x:q.left-r.left+q.width/2,w:q.width,y:q.bottom-r.top-parseFloat(getComputedStyle(e).borderBottomWidth)+5}});
+      if(!cells.length||!cells[0].w)return;
+      const px=cells[0].w*.8;camZ=12;camY=3.2;f=px*camZ;const near=f/(camZ-.5),low=cells[cells.length-1].y;hor=low-camY*near;lens();
+      places=cells.map((q,i)=>({kind:'place',i,x:(q.x-W/2)/px,y:camY-(q.y-hor)/near,z:0}));spots=blocks=[];
+      rows=[{x:0,y:0,w:2*half(0)+2,h:3}];
+      if(cells[0].y<low-9)rows.push({x:(places[0].x+places[4].x)/2,y:places[0].y,w:places[4].x-places[0].x+1.25,h:.09});
+      dress();
+      for(const c of herd){c.home=c.on=places[c.home.i];c.goal=null;c.x=c.home.x;c.y=c.home.y;c.z=0;c.q=[];c.step=null;c.out=0}
+      if(calm.matches)still();return;
+    }
+    const front=clamp(W*.112,60,96),back=front/1.75,y0=d.top-r.top+parseFloat(getComputedStyle($('deck')).paddingTop);
+    camY=(H-y0)/(front-back);deep=camY*.95;camZ=deep/.75;f=front*camZ;hor=y0-camY*back;
+    lens();
+    spots=[['digital',.27],['digital',.74],['analog',.5]].map(([el,u])=>{const q=$(el).getBoundingClientRect();return{el,kind:'clock',r:1,x:(q.left-r.left+q.width*u-W/2)/back,y:camY-(q.top-r.top+2-hor)/back,z:-deep}});
+    dress();
+    if(w0)for(const c of herd){c.x*=half(-deep/2)/w0;c.z=max(c.z*deep/d0,.5-deep);c.y=0;c.on=c.goal=null;c.q=[];c.step=null;c.out=0}
+    if(calm.matches)still();
+  }
+
+  /* ---- Behaviour ---- */
+  const wallZ=()=>-deep-.25,floorZ=()=>rnd(-deep+.5,-.45);
+  const crowd=()=>clamp(1-(herd.length-12)*.01,.68,1);
+  const taken=s=>herd.some(o=>o.goal===s),clear=(x,z,r=.5)=>!blocks.some(b=>hypot(b.x-x,b.z-z)<b.r+r);
+  // A free place on the floor, away from furniture and preferably from other cats.
+  function spot(){
+    let best=null,score=-1;
+    for(let i=0;i<8;i++){const z=floorZ(),x=rnd(-1,1)*(half(z)-.7);if(!clear(x,z))continue;const s=min(2.5,...herd.map(o=>hypot((o.tx??o.x)-x,(o.tz??o.z)-z)))+rnd(0,.6);if(s>score){score=s;best={x,z}}}
+    return best||{x:0,z:-deep/2};
+  }
+  const go=(a,p=spot())=>({a,x:p.x,z:p.z}),hold=(a,lo,hi)=>({a,d:rnd(lo,hi)}),face=(spread=1)=>({a:'turn',th:VIEW+rnd(-spread,spread)}),toward=(c,x,z)=>({a:'turn',th:atan2(c.z-z,x-c.x)});
+  const leap=(x,y,z,goal=null)=>({a:'jump',x,y,z,goal});
+  const drop=c=>{let x,z,i=0;do{x=clamp(c.x+rnd(-1.6,1.6),-half(-deep)+.8,half(-deep)-.8);z=max(c.z,-deep)+rnd(.9,2)}while(!clear(x,z)&&i++<12);return[{a:'turn',x,z},hold('crouch',.3,.6),leap(x,0,min(z,-.5)),hold('stand',.2,.5)]};
+  // Idling on the ledge: everything happens in the cat's own place.
+  const clockAt=c=>{const q=$(pick(['analog','digital'])).getBoundingClientRect(),r=$('stage').getBoundingClientRect(),s=scaleAt(0);return{th:atan2(.8,(q.left-r.left+q.width/2-W/2)/s-c.x),nod:-.45}};
+  function idle(c){
+    const watch=()=>{
+      const n=pick(herd.filter(o=>o!==c&&!o.bye&&abs(o.y-c.y)<.1)),t=pick([{th:VIEW,nod:0},clockAt(c),{th:rnd(-PI,0),nod:-.55},{th:VIEW-.9,to:VIEW+.9,nod:-.3},...(n?[{th:n.x>c.x?0:PI,nod:0},{th:n.x>c.x?0:PI,nod:0}]:[])]);
+      if(t.to&&Math.random()<.5)[t.th,t.to]=[t.to,t.th];return t};
+    const gaze=(a,lo,hi)=>{const w=watch(),mid=w.to?VIEW:w.th;return[{a:'turn',th:VIEW+clamp(wrap(mid-VIEW),-1.3,1.3)+rnd(-.3,.3)},{...hold(a,lo,hi),watch:w}]};
+    const w=[[4,()=>[face(1.2),hold('sit',2.5,6)]],
+      [4,()=>gaze(pick(['sit','sit','stand','lie']),2.5,5)],
+      [3,()=>[face(1.5),hold('lie',2.5,6),...(Math.random()<.6?[hold('sleep',6,12)]:[]),hold('stretch',1.2,1.7),hold('sit',1.5,3)]],
+      [1.3,()=>[face(.5),hold('lie',.6,1),hold('flop',3,6),hold('lie',.5,.9)]],
+      [1.8,()=>[hold('spin',1.8,3.4),face(1),hold('sit',1.2,2.5)]],
+      [2,()=>[face(1),hold('sit',.5,1),hold('groom',2.5,5)]],
+      [1.2,()=>[face(.5),hold('lie',.5,.8),hold('roll',2.5,4),hold('lie',.5,1)]],
+      [1,()=>[face(1),{a:'crouch',d:rnd(.7,1.2),wag:1},leap(c.home.x,c.home.y,0,c.home),hold('sit',1,2)]],
+      [1.2,()=>[{a:'turn',th:-VIEW+rnd(-.5,.5)},hold('sit',3,6)]]];
+    let n=Math.random()*w.reduce((s,e)=>s+e[0],0);
+    return w.find(e=>(n-=e[0])<0)[1]();
+  }
+  function plan(c){
+    if(c.home)return idle(c);
+    const up=s=>{c.goal=s;c.stay=Math.floor(rnd(1,4));return[{a:'turn',x:s.x,z:s.z},{a:'crouch',d:rnd(.5,.9),wag:1},leap(s.x,s.y,s.z,s)]};
+    if(c.on){
+      if(c.stay-->0)return[face(1.3),hold(pick(['sit','lie','groom','sleep','sit','lie']),3,6)];
+      if(c.on==='wall'){
+        const r=Math.random(),s=spots.find(s=>s.kind==='clock'&&abs(s.x-c.x)<2.5&&!taken(s));
+        if(r<.4){c.stay=1;return[{a:'walk',x:clamp(c.x+pick([-1,1])*rnd(1.5,4),-half(-deep)+.6,half(-deep)-.6),z:wallZ()}]}
+        if(r<.65&&s)return up(s);
+      }
+      return drop(c);
+    }
+    const mate=pick(herd.filter(o=>o!==c&&!o.bye&&!o.on&&!o.goal&&o.step?.a!=='jump')),free=spots.filter(s=>!taken(s)),low=free.filter(s=>s.kind==='box'),high=free.filter(s=>s.kind==='clock');
+    const w=[[5,()=>[go('walk'),face(1.6),hold(pick(['sit','stand','sit']),1.5,4)]],
+      [3,()=>[face(1.5),hold('lie',2,5),...(Math.random()<.6?[hold('sleep',5,9)]:[]),hold('stretch',1.1,1.6)]],
+      [1.5,()=>[face(1),hold('lie',.5,.8),hold('flop',3,6),hold('lie',.4,.7)]],
+      [2.5,()=>[hold('spin',2.2,4),hold('sit',1,1.8)]],
+      [2,()=>[face(1),hold('sit',.5,1),hold('groom',2.5,4.5)]],
+      [1.8,()=>[face(1.3),hold('lie',.4,.7),hold('roll',2.5,4),hold('lie',.5,1)]],
+      [2.5,()=>[go('run'),go('run'),...(Math.random()<.5?[go('run')]:[]),face(),hold('sit',1,2)]],
+      [2,()=>{const a=rnd(0,TAU),d=rnd(1,1.7),x=clamp(c.x+cos(a)*d,-half(c.z)+.7,half(c.z)-.7),z=clamp(c.z-sin(a)*d,-deep+.5,-.45);return clear(x,z)?[{a:'turn',x,z},{a:'crouch',d:rnd(.7,1.3),wag:1},leap(x,0,z),hold('stand',.3,.8)]:[go('walk')]}],
+      [mate?2.5:0,()=>[{a:'hunt',o:mate,d:rnd(3,5)},hold('sit',.8,1.6)]],
+      [low.length?2:0,()=>{const s=pick(low),a=rnd(-.3,1.5),d=s.r*.7+.75,q=up(s);return[go('walk',{x:s.x+cos(a)*d,z:s.z+sin(a)*d}),...q]}],
+      [2,()=>{const x=rnd(-1,1)*(half(-deep)-.8),q=[go('walk',{x,z:-deep+.85}),{a:'turn',x,z:-deep-1},{a:'crouch',d:.6,wag:1},leap(x,WALL,wallZ(),'wall')];c.stay=Math.floor(rnd(1,3));return clear(x,-deep+.85,.4)?q:[go('walk')]}],
+      [high.length?1.2:0,()=>{const s=pick(high),x=clamp(s.x+pick([-1,1])*1.1,-half(-deep)+.6,half(-deep)-.6),q=up(s);return[go('walk',{x,z:-deep+1}),...q]}]];
+    let n=Math.random()*w.reduce((s,e)=>s+e[0],0);
+    return w.find(e=>(n-=e[0])<0)[1]();
+  }
+  // Leaving: stroll off the side of the roof, or hop over the wall.
+  function exit(c){
+    if(c.home)return[hold('stand',.05,.6),leap(c.x,c.home.y-1.8,-1.7),{a:'gone'}];
+    const q=[],over=x=>[hold('look',.6,1),leap(x,-2,-deep-1.7),{a:'gone'}];
+    if(c.rush){if(c.on)q.push(leap(c.x,0,min(max(c.z,-deep)+1,-.5)));const l=c.x<0?-1:1;return[...q,{a:'run',x:l*(half(c.z)+1.6),z:c.z},{a:'gone'}]}
+    if(c.on==='wall')return over(c.x);
+    if(c.on)return c.on.kind==='clock'?[hold('look',.4,.7),leap(c.x,WALL,wallZ(),'wall'),...over(c.x)]:[hold('look',.4,.7),leap(c.x,WALL,wallZ(),'wall'),...over(c.x)];
+    if(Math.random()<.5&&c.z<-deep*.4){const x=clamp(c.x,-half(-deep)+.8,half(-deep)-.8);return[hold('look',.6,1),{a:'walk',x,z:-deep+.8},{a:'turn',x,z:-deep-1},hold('crouch',.4,.6),leap(x,WALL,wallZ(),'wall'),...over(x)]}
+    const l=c.x<0?-1:1,z=clamp(c.z+rnd(-.6,.6),-deep+.5,-.5);return[hold('look',.6,1),{a:'walk',x:l*(half(z)+1.6),z},{a:'gone'}];
+  }
+  // Steer like an animal: turn at a limited rate while moving forwards, with the spine bent into the turn.
+  function steer(c,x,z,fast,dt){
+    const dx=x-c.x,dz=z-c.z,d=hypot(dx,dz),diff=wrap(atan2(-dz,dx)-c.th),rate=fast?6.5:3.4,turn=clamp(diff*6,-rate,rate);
+    c.th+=turn*dt;const v=(fast?3.5:1)*c.z0*max(.18,cos(clamp(diff,-1.5,1.5)))*(fast&&d<.9?.55:1);c.v+=(v-c.v)*min(1,dt*7);
+    c.x+=cos(c.th)*c.v*dt;c.z-=sin(c.th)*c.v*dt;c.bend=-turn*(fast?.0045:.0075);
+    const A=fast?14:8;c.amp=A;c.fast=fast;c.ph+=PI*c.v*50/c.s/(2*A)*dt;
+    if(!c.on){
+      for(const b of blocks)if(push(c,b.x,b.z,b.r+.3,1))c.z+=1.6*dt; // all furniture stands against the wall: go round the front
+      for(const o of herd)if(o!==c&&!o.on&&o.y<.3&&c.step?.o!==o)push(c,o.x,o.z,.62*c.s,.25);
+      if(!c.bye&&c.step.t>.1)c.z=clamp(c.z,-deep+.4,-.35);
+    }else if(c.on==='wall')c.z=wallZ();
+    return d<max(.16,c.v*dt*2)||(d<.5&&abs(diff)>1.3);
+  }
+  function push(c,x,z,r,k){const dx=c.x-x,dz=c.z-z,d=hypot(dx,dz)||.01;if(d>=r)return false;{const m=(r-d)*k;c.x+=(dx/d-dz/d*.7)*m;c.z+=(dz/d+dx/d*.7)*m}return true}
+  function act(c,dt){
+    if(c.bye&&!c.out&&c.step?.a!=='jump'){c.out=1;c.step=null;c.goal=null;c.q=exit(c)}
+    if(!c.step){if(!c.q.length)c.q=plan(c);c.step=c.q.shift();c.step.t=0}
+    const s=c.step;s.t+=dt;let pose=s.a,done=false,ease=8;c.amp=0;c.bend=0;c.wag=0;c.tx=s.x??c.x;c.tz=s.z??c.z;
+    if(s.a==='walk'||s.a==='run'){pose=s.a==='run'?'run':'stand';done=steer(c,s.x,s.z,s.a==='run',dt)||(s.t>9&&!c.bye)}
+    else if(s.a==='turn'){
+      const th=s.th??atan2(c.z-s.z,s.x-c.x),diff=wrap(th-c.th),turn=clamp(diff*5,-3.2,3.2);pose='stand';
+      c.th+=turn*dt;c.bend=-turn*.007;if(abs(diff)>.15){c.amp=4;c.fast=false;c.ph+=9*dt}done=abs(diff)<.08||s.t>2;
+    }
+    else if(s.a==='hunt'){
+      const o=s.o;pose='run';
+      if(!herd.includes(o)||o.bye||o.on||o.step?.a==='jump')done=true;
+      else{if(o.step?.a!=='run'&&s.t<s.d-.8){o.goal=null;o.q=[go('run'),hold('sit',.6,1.4)];o.step=null}
+        steer(c,o.x-cos(o.th)*.8,o.z+sin(o.th)*.8,true,dt);done=s.t>s.d}
+    }
+    else if(s.a==='jump'){
+      if(s.x0==null){s.x0=c.x;s.y0=c.y;s.z0=c.z;c.on=null;if(!s.goal)c.goal=null;s.th=hypot(s.x-c.x,s.z-c.z)>.25?atan2(c.z-s.z,s.x-c.x):c.th}
+      const T=.42+.075*abs(s.y-s.y0)+.05*hypot(s.x-s.x0,s.z-s.z0),t=min(1,s.t/T);
+      c.x=lerp(s.x0,s.x,t);c.z=lerp(s.z0,s.z,t);c.y=lerp(s.y0,s.y,t)+(.5+.12*abs(s.y-s.y0))*4*t*(1-t);c.th+=wrap(s.th-c.th)*min(1,dt*14);pose=t<.8?'air':'crouch';ease=15;
+      c.tilt=clamp((lerp(s.y0,s.y,min(1,t+.05))-lerp(s.y0,s.y,t))*2+(1-2*t)*.6,-.8,.9);
+      if(t>=1){done=true;c.y=s.y;c.on=s.goal;c.v=0}
+    }
+    else if(s.a==='gone'){remove(c);return}
+    else{
+      if(s.a==='spin'){
+        // Run in a tight circle around a point beside the cat, nose after tail.
+        const R=.2*c.s,g=c.side,mx=c.x+sin(c.th)*R*g,mz=c.z+cos(c.th)*R*g;c.th-=g*dt*7.5*min(1,s.t*2);
+        c.x=mx-sin(c.th)*R*g;c.z=mz-cos(c.th)*R*g;c.amp=6;c.fast=true;c.ph+=19*dt;
+      }
+      if(s.a==='look')pose='stand';
+      if(s.wag)c.wag=1;
+      done=s.t>s.d;ease=s.a==='stretch'||s.a==='sleep'||s.a==='roll'||s.a==='flop'?4.5:7;
+    }
+    if(s.a!=='jump')c.tilt*=exp(-dt*12);
+    if(c.on&&c.on.kind){c.y=c.on.y;if(s.a!=='spin'){const e=1-exp(-dt*5);c.x+=(c.on.x-c.x)*e;c.z+=(c.on.z-c.z)*e}}
+    const to=POSE[pose],e=1-exp(-dt*ease),n=to.length;
+    for(let i=0;i<n;i++)c.p[i]+=((i>24?to[i]*c.side:to[i])-c.p[i])*e;
+    c.gait+=((c.amp?1:0)-c.gait)*(1-exp(-dt*10));if(c.amp)c.sw=c.amp;
+    c.curve+=(c.bend-c.curve)*(1-exp(-dt*8));
+    // Glance around when idle, now and then straight at the viewer.
+    if(now>c.glance){c.glance=now+rnd(.8,3);c.lookTo=Math.random()<.45?clamp(wrap(VIEW-c.th),-1.1,1.1):rnd(-.8,.8);c.nodTo=rnd(-.15,.2)}
+    const calmly=!c.amp&&s.a!=='jump'&&to[21]&&s.a!=='roll'&&s.a!=='crouch'?1:0,lk=s.a==='look'?clamp(wrap(VIEW-c.th),-1.2,1.2):c.lookTo;
+    if(s.watch&&c.on){const w=s.watch,h=w.to==null?w.th:lerp(w.th,w.to,min(1,s.t/s.d*1.3));c.look+=(clamp(wrap(h-c.th),-1.25,1.25)-c.look)*(1-exp(-dt*5));c.nod+=(w.nod-c.nod)*(1-exp(-dt*5))}
+    else{c.look+=(lk*calmly-c.look)*(1-exp(-dt*5));c.nod+=(c.nodTo*calmly-c.nod)*(1-exp(-dt*5))}
+    if(done)c.step=null;
+  }
+
+  /* ---- Drawing one frame ---- */
+  function shape(c){
+    const p=c.tmp;for(let i=0;i<p.length;i++)p[i]=c.p[i];
+    const T=now+c.id*1.7,g=c.gait,A=c.sw||8,o=c.fast?[0,.6,PI,PI+.6]:[PI/2,PI*1.5,0,PI],a=c.step?.a,live=calm.matches?0:1;
+    [9,11,13,15].forEach((i,n)=>{const q=c.ph+o[n];p[i]+=cos(q)*A*g;p[i+1]+=max(0,-sin(q))*(c.fast?8:5)*g});
+    if(c.fast){const b=sin(c.ph)*3*g;p[1]-=b;p[4]+=b;p[7]+=b}else{p[1]-=sin(c.ph*2)*.6*g;p[7]-=sin(c.ph*2+1)*.7*g}
+    p[2]+=sin(T*2)*.3*live;p[5]+=sin(T*2)*.2*live;p[26]+=c.curve;
+    let t1=sin(T*2.2-.8)*2*live,t2=sin(T*2.2)*6*live;if(a==='sleep'){t1=t2=0}
+    if(c.wag){const w=sin(now*20);p[13]+=w;p[15]-=w;p[0]+=w*.4;t1+=w*2;t2+=w*5}
+    if(a==='groom'){const w=sin(now*8);p[8]+=w*.15;p[10]+=w*2;p[7]+=w}
+    if(a==='roll'||a==='flop')for(const i of[9,11,13,15]){p[i]+=sin(now*(a==='roll'?6:2)+i)*3*live;p[i+1]+=cos(now*(a==='roll'?5:2)+i)*2*live}
+    sculpt(c,p,t1,t2);
+    const r=p[25]+(a==='roll'?sin(now*3.5)*.22*live:0),q=(p[1]+p[4])/2,k=c.s/50;
+    c.tip.rotation.set(r,0,c.tilt);c.tip.position.set(0,q-q*cos(r),-q*sin(r));
+    c.obj.position.set(c.x,c.y,c.z);c.obj.rotation.y=c.th;c.obj.scale.setScalar(k);
+    const open=p[21]>.5&&T%4.3>.13;c.open.visible=open;c.shut.visible=!open;
+  }
+  function tags(){
+    for(const c of herd){
+      const v=!c.rush&&(c.bye||now<c.shy)&&c.y>-.6;
+      if(v){const[x,y]=toScreen(c.x,c.y+1.25*c.s,c.z);if(!c.tag){c.tag=document.createElement('span');c.tag.textContent=c.name;$('tags').append(c.tag);c.half=c.tag.offsetWidth/2+4}
+        c.tag.style.transform=`translate(${clamp(x,c.half,W-c.half)}px,${y}px) translate(-50%,-100%)`}
+      else if(c.tag){c.tag.remove();c.tag=null}
+    }
+  }
+  function draw(){const k=crowd();for(const c of herd){c.s+=(c.z0*k-c.s)*(ledge?.12:.05);shape(c)}tags();ren.render(scene,cam)}
+  function still(){now+=.01;for(const c of herd)c.s=c.z0*crowd();if(set)draw()}
+  function frame(t){
+    if(!on)return;
+    const dt=min(.05,(t-last)/1000||0);last=t;now+=dt;
+    for(const c of[...herd])act(c,dt);
+    if(herd.length||dirty){dirty=false;draw()}
+    raf=requestAnimationFrame(frame);
+  }
+  function add(m,here){
+    const geo=new T3.BufferGeometry;for(const n of['position','normal'])geo.setAttribute(n,new T3.BufferAttribute(new Float32Array(VERTS*3),3).setUsage(T3.DynamicDrawUsage));
+    geo.setAttribute('color',coats[m.k]);geo.setIndex(index);
+    const obj=new T3.Group,tip=new T3.Group,head=new T3.Group,mesh=(g,shadow)=>{const o=new T3.Mesh(g,mat);o.frustumCulled=false;o.castShadow=shadow;o.receiveShadow=shadow;return o};
+    const[hg,og,sg]=heads[m.k],open=mesh(og,false),shut=mesh(sg,false);head.rotation.order='YZX';head.scale.setScalar(.95);head.add(mesh(hg,true),open,shut);tip.add(mesh(geo,true),head);obj.add(tip);scene.add(obj);
+    const home=ledge?places[m.place]:null,p=home||spot(),z0=rnd(.94,1.1),c={id:m.id,k:m.k,name:m.n,geo,obj,tip,head,open,shut,z0,s:z0*crowd(),x:p.x,y:0,z:p.z,th:VIEW+rnd(-1.2,1.2),p:POSE.stand.slice(),tmp:POSE.stand.slice(),q:[],step:null,on:null,goal:null,stay:0,side:pick([-1,1]),v:0,ph:rnd(0,6),gait:0,amp:0,sw:8,fast:false,bend:0,curve:0,tilt:0,wag:0,look:0,lookTo:0,nod:0,nodTo:0,glance:0,shy:here||calm.matches?0:now+4.5};
+    if(home){c.home=c.on=home;c.y=home.y;c.shy=0}
+    if(calm.matches){const q=POSE[pick(['sit','lie','sleep','stand'])];c.p=q.slice()}
+    else if(home){
+      if(here)c.p=POSE.sit.slice();
+      else{Object.assign(c,{x:p.x+rnd(-.3,.3),y:p.y-1.5,z:-1.5,on:null,s:.3,th:VIEW});c.q=[leap(p.x,p.y,0,home),face(.6),hold('sit',1.5,3)]}
+    }
+    else if(!here){
+      if(Math.random()<.45){const x=rnd(-1,1)*(half(-deep)-.9);Object.assign(c,{x,y:-2,z:-deep-1.6,th:VIEW});c.q=[leap(x,WALL,wallZ(),'wall'),hold('look',.5,1),...drop({x,z:-deep}),go('walk'),face(1),hold('sit',1,2)]}
+      else{const l=pick([-1,1]);c.x=l*(half(p.z)+1.3);c.th=l<0?0:PI;c.q=[go(pick(['walk','run','run']),p),face(1),hold('sit',1,2)]}
+    }
+    herd.push(c);
+  }
+  function remove(c){dirty=true;herd=herd.filter(o=>o!==c);scene.remove(c.obj);c.geo.deleteAttribute('color');c.geo.setIndex(null);c.geo.dispose();c.tag?.remove()}
+  // Make the cats match the list: newcomers arrive, the others leave.
+  function sync(list,instant,rush){
+    want=list.slice();if(!T3||!on)return;
+    for(const c of[...herd])if(!list.some(m=>m.id===c.id)){if(calm.matches)remove(c);else if(!c.bye){c.bye=true;c.rush=rush}}
+    for(const m of list)if(!herd.some(c=>c.id===m.id))add(m,instant);
+    if(calm.matches)still();
+  }
+  const load=()=>loading||=new Promise((ok,no)=>{if(window.THREE)return ok();const s=document.createElement('script');s.src=LIB;s.integrity=SRI;s.crossOrigin='anonymous';s.onload=ok;s.onerror=no;document.head.append(s)});
+  // The ledge: cats are {id, k, n, place}; st says which place is next and which were missed.
+  function sit(list,st){
+    state=st;if(ledge&&T3&&on)mark();
+    if(ledge||!on)sync(list);
+  }
+  // Switch to a mode, 'classic' or 'crazy', with the cats that are already there.
+  let turnNo=0;
+  async function show(m,list){
+    const me=++turnNo,note=t=>{$('wait').hidden=!t;$('wait').textContent=t},sorry=()=>note(m==='crazy'?'The 3D cats can’t be shown here, but you can still play and count them.':'');
+    on=false;cancelAnimationFrame(raf);for(const c of[...herd])remove(c);W=0;ledge=m==='classic';want=list;
+    if(failed)return sorry();
+    if(!T3){
+      note(m==='crazy'?'Opening the roof…':'');
+      try{await load();if(!T3)init()}catch{failed=true;T3=null;if(me===turnNo)sorry();return}
+      if(me!==turnNo)return;
+    }
+    note('');document.body.classList.add('ready');on=true;
+    measure();sync(want,true);last=0;if(!calm.matches)raf=requestAnimationFrame(frame);
+  }
+  // Poke a cat and it leaps up, and on the roof it dashes off. The answer field keeps the focus.
+  $('zoo').addEventListener('pointerdown',e=>{
+    e.preventDefault();const r=$('zoo').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    const c=[...herd].sort((a,b)=>b.z-a.z).find(c=>{const[a,b,s]=toScreen(c.x,c.y+.45*c.s,c.z);return !c.bye&&c.step?.a!=='jump'&&hypot((a-x)/1.2,b-y)<.55*s*c.s});
+    if(c?.home&&!calm.matches){c.q=[leap(c.home.x,c.home.y,0,c.home),{...hold('sit',1.5,3),watch:{th:VIEW,nod:0}}];c.step=null}
+    else if(c&&!calm.matches){c.goal=null;const box=c.on&&c.on!=='wall'||c.on==='wall';c.q=box?[...drop(c).slice(2),go('run')]:[leap(c.x+cos(c.th)*.15,0,c.z-sin(c.th)*.15),go('run'),face(),hold('sit',1,2)];c.step=null;c.shy=now+2.5}
+  });
+  const ro=new ResizeObserver(()=>{const r=$('stage').getBoundingClientRect();if(on&&T3&&(abs(r.width-W)>1||abs(r.height-H)>1))measure()});ro.observe($('stage'));
+  return{sync,sit,show};
+})();
+
+/* ---- Game ---- */
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const deal=()=>{const hs=mix([...Array(12).keys()]);return mix([0,5,10,15,20,25,30,35,40,45,50,55]).slice(0,10).map((m,i)=>[hs[i]+(Math.random()<.5?12:0),m])};
+const fresh=list=>({list,res:[],tries:0,solved:false,hint:false,msg:'',text:'',r:Math.floor(Math.random()*1e4)});
+// The 3D cats on the classic ledge: one per right answer, in its own place.
+const perched=()=>g.res.flatMap((v,i)=>v?[{id:(g.r||0)*10+i,k:i,n:CATS[i][0],place:i}]:[]);
+// Classic: ten questions. Crazy: endless, with g.here as the list of cats on the roof.
+const make=(m,list)=>m==='crazy'?{...fresh(list),here:[],id:0,most:0,stop:false}:fresh(list);
+let g,mode='classic',games={},is24=false,record=0;
+const crazy=()=>mode==='crazy';
+try{is24=localStorage.getItem('time-words-24')==='1';record=+localStorage.getItem('time-words-most')||0;if(localStorage.getItem('time-words-mode')==='crazy')mode='crazy'}catch{}
+const cur=()=>g.list[Math.min(g.solved?g.res.length-1:g.res.length,g.list.length-1)];
+const over=()=>crazy()?g.stop:!g.solved&&g.res.length>=g.list.length;
+const cats=n=>`${n} ${n===1?'cat':'cats'}`;
+const label=([h,m])=>is24?`${pad(h)}:${pad(m)}`:clock12(h,m);
+const forms=([h,m])=>`<b>${typo(best(h,m))}</b>`;
+
+function render(pop=-1){
+  const t=cur(),end=over();
+  drawAnalog(...t,g.hint);drawDigital(...t,is24);
+  if(!crazy()){drawCats(g.res,g.list.length,pop,end);ROOF.sit(perched(),{now:g.res.length<g.list.length?g.res.length:-1,missed:g.res.flatMap((v,i)=>v?[]:[i])})}
+  $('zoo').setAttribute('aria-hidden',!crazy());
+  $('ask').hidden=end;$('end').hidden=!end;
+  $('msg').innerHTML=g.msg;$('answer').value=g.text;$('answer').readOnly=g.solved;
+  $('go').textContent=!g.solved?'Check':crazy()||g.res.length<g.list.length?'Next':'Finish';
+  $('hint').hidden=$('show').hidden=g.solved;$('hint').disabled=g.hint;
+  $('stop').hidden=!crazy()||!g.res.length;
+  $('count').textContent=crazy()?`${cats(g.here.length)} on the roof. Record: ${record}`:`Question ${Math.min(g.res.length+(g.solved?0:1),g.list.length)} of ${g.list.length}`;
+  if(crazy())$('zoo').setAttribute('aria-label',g.here.length?`${cats(g.here.length)} on the roof: ${g.here.map(c=>c.n).join(', ')}`:'An empty roof');
+  $('h24').checked=is24;
+  if(end){
+    const on=g.res.filter(Boolean).length,first=g.res.filter(r=>r===1).length,n=g.res.length,miss=missed();
+    $('score').textContent=crazy()?`${cats(g.here.length)} on your roof`:`${on} of ${n} correct`;
+    $('sum').textContent=miss.length?`You got ${first} of ${n} right on the first try. These are worth another look:`:`All ${n} right on the first try.`;
+    if(crazy())$('sum').textContent=`Most at once: ${g.most}. You got ${on} of ${n} times right.${miss.length?' These are worth another look:':''}`;
+    $('miss').innerHTML=miss.map(t=>`<li><span>${label(t)}</span><span>${forms(t)}</span></li>`).join('');
+    $('miss').hidden=$('redo').hidden=!miss.length;
+  }
+}
+const missed=()=>[...new Map(g.list.filter((_,i)=>i<g.res.length&&g.res[i]!==1).map(t=>[t.join(),t])).values()];
+// Crazy mode: a right answer adds a cat, a wrong one sends a random cat away and returns the sentence to show.
+function arrive(){
+  const used=g.here.map(c=>c.n),free=NAMES.filter(n=>!used.includes(n)),n=mix(free.length?free:[...NAMES])[0],own=NAMES.indexOf(n);
+  // Named originals keep their own coat; the rest get the coat that is rarest on the roof.
+  const many=k=>g.here.filter(c=>c.k===k).length,rare=mix([...CATS.keys()]).sort((a,b)=>many(a)-many(b))[0];
+  g.here.push({id:++g.id,n,k:own<10?own:rare});
+  g.most=Math.max(g.most,g.here.length);
+  if(g.most>record){record=g.most;try{localStorage.setItem('time-words-most',record)}catch{}}
+  ROOF.sync(g.here);
+}
+function wander(){
+  if(!g.here.length)return'';
+  const[c]=g.here.splice(Math.floor(Math.random()*g.here.length),1);
+  ROOF.sync(g.here);return`${c.n} wanders off.`;
+}
+// The answer was given away: show it and wait for Next.
+function reveal(msg){g.res.push(0);g.solved=true;g.hint=false;g.msg=msg;render();$('answer').focus()}
+// Move on to the next question, or to the result. pop is the ledge place of a cat that has just arrived.
+function next(msg='',pop=-1){
+  Object.assign(g,{solved:false,tries:0,hint:false,msg,text:''});
+  if(crazy()&&g.res.length>=g.list.length)g.list.push(...deal());
+  render(pop);(over()?$('score'):$('answer')).focus();
+}
+function begin(list){g=games[mode]=make(mode,list);if(crazy())ROOF.sync([],false,true);render();$('answer').focus()}
+function enter(m){
+  mode=m;g=games[m]||=make(m,deal());
+  document.body.classList.toggle('crazy',crazy());$('m-'+m).checked=true;
+  render();ROOF.show(m,crazy()?g.here:perched());
+}
+
+$('ask').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(g.solved)return next();
+  g.text=$('answer').value;
+  const t=cur(),j=judge(g.text,...t);
+  if(j.ok){
+    // Straight on: the new cat and the next question appear together. Only a spelling detail is worth a line.
+    g.res.push(g.tries||g.hint?2:1);if(crazy())arrive();
+    return next(j.note&&`<p>${esc(j.note.replace('Small detail:','Your last answer was right, but'))}</p>`,g.res.length-1);
+  }
+  const lost=!j.free&&crazy()?wander():'',left=lost&&`<p><b>${lost}</b></p>`;
+  if(!j.free&&++g.tries>=3)return reveal(`${left}<p>${esc(j.note)} The answer is ${forms(t)}.</p>`);
+  g.msg=`${left}<p>${esc(j.note)}${j.free?'':lost?` ${3-g.tries} ${g.tries===2?'try':'tries'} left.`:`</p><p>${3-g.tries} ${g.tries===2?'try':'tries'} left.`}</p>`;
+  render();$('answer').focus();
+});
+$('answer').addEventListener('input',()=>{g.text=$('answer').value});
+$('hint').addEventListener('click',()=>{
+  const m=cur()[1];g.hint=true;
+  g.msg=`<p>${m===0?'The long hand points straight up, so the hour is exact.':m===30?'The long hand is exactly halfway round, after the hour that has gone.':m<30?'The long hand is on the “past” side. Count the minutes since the hour.':'The long hand is on the “to” side. Count the minutes until the next hour.'}</p>`;
+  render();$('answer').focus();
+});
+$('show').addEventListener('click',()=>{const lost=crazy()?wander():'';reveal(`<p>The answer is ${forms(cur())}.</p>${lost?`<p>${lost}</p>`:''}`)});
+$('stop').addEventListener('click',()=>{g.stop=true;render();$('score').focus()});
+$('modes').addEventListener('change',e=>{g.text=$('answer').value;enter(e.target.value);try{localStorage.setItem('time-words-mode',mode)}catch{}});
+$('again').addEventListener('click',()=>begin(deal()));
+$('redo').addEventListener('click',()=>begin(mix(missed())));
+$('h24').addEventListener('change',e=>{is24=e.target.checked;try{localStorage.setItem('time-words-24',is24?'1':'0')}catch{}g.text=$('answer').value;render()});
+$('guide').innerHTML=Object.keys({0:1,...MIN}).map(m=>`<li><span>3:${pad(m)}</span><span>${forms([3,+m])}</span></li>`).join('');
+
+const hot=window.claude?.hot;
+function start(d){
+  if(d?.list)games={classic:d};else if(d?.games){games=d.games;mode=d.mode==='crazy'?'crazy':'classic'}
+  enter(mode);
+}
+hot?.snapshot?.(()=>({mode,games}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>

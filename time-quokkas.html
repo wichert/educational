@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time in words: quokkas</title>
+<meta name="claude:search" content="A small game for practising how to write times in English, set on a beach on Rottnest Island. A round clock and a digital sign show the same time, always a multiple of five minutes, and the player types it in words, such as twenty-five to four. Each right answer brings another 3D quokka to a limestone ledge; ten questions make a round. In the endless crazy mode, quokkas hop, nibble leaves, nap and greet each other all over the sand, and every wrong answer makes one hop away. Telling-the-time quiz, clock reading and English vocabulary practice.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--s1:light-dark(#58a9d0,#0a1530);--s2:light-dark(#b9e0e8,#1f3a63);--s3:light-dark(#f6eed8,#5b5a86);--sun:light-dark(#fff6d8,#eef0ff);--star:light-dark(transparent,#dfe8ff);--cloud:light-dark(#ffffffb0,#ffffff14);
+--w1:light-dark(#1f86a5,#123455);--w2:light-dark(#3fb4bd,#1b5068);--w3:light-dark(#a5e2d5,#2f7280);--far:light-dark(#8db3ae,#24405a);
+--sand:light-dark(#f1dfb9,#8d8a92);--dip:light-dark(#d9bd8b,#6c6b78);--rock:light-dark(#d3b88c,#6a6876);--pit:light-dark(#9d7f58,#403f50);
+--leaf:light-dark(#8caa5c,#4b6b52);--mid:light-dark(#5f8a4c,#33553f);--near:light-dark(#3f6a40,#213f35);--dry:light-dark(#c9b66d,#77765c);--bark:light-dark(#6f5540,#2e2a30);
+--tower:light-dark(#fdfaf2,#a9b2c9);--lamp:light-dark(#d7eef2,#ffe9a8);--beam:light-dark(transparent,#ffe9a81c);--post:light-dark(#6b4d36,#2b2630);--head:light-dark(#0f4a50,#0a2730);
+--bg:light-dark(#fff,#101f26);--ink:light-dark(#17302f,#eef6f3);--soft:light-dark(#4f6b69,#a6c2bd);--rule:light-dark(#dbe7e3,#28434a);
+--act:#b0472a;--pop:light-dark(#a63f22,#ffb89a);--box:light-dark(#7f9f9a,#5d837f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Outfit,"Avenir Next",Arial,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+header{background:var(--head);color:#fff;padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:2px 20px;align-items:center;justify-content:space-between}
+h1,h2,#ask label,button,summary{font-family:Outfit,"Avenir Next",Arial,sans-serif;font-weight:600}
+h1{font-size:clamp(27px,4vw,36px);line-height:1.05;margin:0}
+label.sw{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-size:16px}
+label.sw input{width:22px;height:22px;accent-color:var(--act);margin:0}
+.opts{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center}
+fieldset{border:0;margin:0;padding:0;display:flex;border-radius:10px;background:#ffffff1f}
+fieldset label{position:relative;cursor:pointer;font-weight:500;font-size:16px}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+fieldset span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px}
+fieldset input:checked+span{background:#fff;color:#17302f;font-weight:600}
+fieldset input:focus-visible+span{outline:3px solid #ffd08a;outline-offset:2px}
+#deck,#zoo{display:none}
+.ready #mob>svg{visibility:hidden}
+.crazy #mob{display:none}.crazy #stage{padding-top:72px}
+.crazy #deck{display:block;position:relative;height:calc(var(--gap) + var(--floor));padding-top:var(--gap);margin:0 -16px}
+.crazy #stage{--gap:clamp(66px,9vw,88px);--floor:clamp(165px,25vh,280px)}
+.crazy #scene{inset:0 0 auto;height:calc(100% - var(--floor) - 6px)}
+.crazy #analog{width:clamp(150px,29vw,226px)}.crazy #digital{width:clamp(126px,27vw,214px)}
+#deck::before{content:"";position:absolute;inset:calc(var(--gap) - 20px) 0 0;border-top:20px solid var(--rock);background:var(--sand)}
+.ready #deck::before{display:none}
+.ready #zoo{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:2;touch-action:manipulation}
+#tags{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#tags span{position:absolute;top:0;left:0;background:#0f3a3f;color:#fff;font-weight:600;font-size:14px;line-height:1;padding:6px 9px;border-radius:7px;white-space:nowrap}
+#wait{position:absolute;inset:auto 16px 60px;z-index:3;margin:0;text-align:center;font-weight:600;color:#2b2016;pointer-events:none}
+#stage{position:relative;overflow:hidden;background:var(--s2);padding:62px 16px 0}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#canopy{position:absolute;top:0;left:0;width:100%;height:64px}
+#clocks{position:relative;display:flex;justify-content:center;align-items:center;gap:clamp(18px,7vw,90px)}
+#clocks svg{display:block;width:100%;position:relative;z-index:1}
+#clocks>div{position:relative}
+#clocks>div::before,#digital::after{content:"";position:absolute;top:60%;height:600px;width:11px;background:var(--post)}
+#analog::before{left:calc(50% - 5px)}#digital::before{left:20%}#digital::after{right:20%}
+#analog{width:clamp(168px,34vw,264px)}#digital{width:clamp(136px,31vw,250px)}
+#mob{position:relative;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));max-width:940px;margin:14px auto 0}
+#mob>svg{display:block;width:100%;overflow:visible;position:relative;z-index:1}
+#mob::after{content:"";grid-column:1/-1;height:38px;margin:0 -50vw;background:var(--rock);border-top:5px solid var(--sand)}
+.pop{animation:pop .6s ease-out}
+@keyframes pop{from{transform:translateX(-26px);opacity:0}}
+main{max-width:760px;margin:auto;padding:26px 16px 48px}
+#ask label{display:block;font-size:clamp(22px,3.4vw,27px);line-height:1.15;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#answer{flex:1 1 260px;font:500 20px/1.2 Outfit,"Avenir Next",Arial,sans-serif;color:#17302f;background:#fff;border:2px solid var(--box);border-radius:10px;padding:10px 16px;height:54px}
+#answer::placeholder{color:#56706d;font-weight:400}
+#answer[readonly]{background:#e2f0e2;border-color:#4d8a4c}
+button{font-size:17px;line-height:1;min-height:46px;padding:0 18px;border-radius:10px;border:2px solid var(--box);background:none;color:var(--ink);cursor:pointer}
+button.main{background:var(--act);border-color:var(--act);color:#fff;height:54px;padding-inline:30px;font-size:18px}
+button.main:hover{background:#96391f;border-color:#96391f}button:not(.main):hover{background:#5f9a9033}
+button:disabled{opacity:.5;cursor:default}
+#redo{height:54px}
+:focus-visible{outline:3px solid var(--pop);outline-offset:3px}
+#msg{min-height:80px;padding-top:14px}
+#msg p{margin:0 0 4px}#msg b{font-weight:600;color:var(--pop)}
+.aid{justify-content:space-between;align-items:center}
+.aid div{display:flex;gap:10px}
+#count{color:var(--soft)}
+h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 8px}
+ul{list-style:none;padding:0;margin:18px 0 22px}
+li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+li b{font-weight:500}
+li span:first-child{font-weight:600;font-variant-numeric:tabular-nums}
+details{margin-top:28px;border-top:1px solid var(--rule);padding-top:8px}
+summary{cursor:pointer;min-height:44px;display:list-item;padding-top:10px}
+details ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:32px;margin-bottom:8px}
+details p{color:var(--soft);margin:8px 0 0}
+@media(max-width:560px){.crazy #stage{--floor:clamp(140px,21vh,220px)}.opts{gap:4px 12px}fieldset span{padding:0 12px}label.sw{gap:8px;font-size:15px}header{row-gap:8px}#mob{grid-template-columns:repeat(5,minmax(0,1fr));max-width:330px;margin-top:8px}button.main{flex:1 1 auto}
+#mob>svg:nth-child(-n+5){border-bottom:8px solid #9a7450;margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Time in words</h1>
+  <div class="opts">
+    <fieldset id="modes" aria-label="Game mode"><label><input type="radio" name="mode" id="m-classic" value="classic" checked><span>Classic</span></label><label><input type="radio" name="mode" id="m-crazy" value="crazy"><span>Crazy</span></label></fieldset>
+    <label class="sw"><input type="checkbox" id="h24"> 24-hour digital clock</label>
+  </div>
+</header>
+<section id="stage" aria-label="Island beach with two clocks">
+  <svg id="scene" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x2="0" y2="1"><stop offset=".3" style="stop-color:var(--s1)"/><stop offset=".62" style="stop-color:var(--s2)"/><stop offset=".78" style="stop-color:var(--s3)"/></linearGradient>
+    <linearGradient id="sea" x2="0" y2="1"><stop style="stop-color:var(--w1)"/><stop offset=".35" style="stop-color:var(--w2)"/><stop offset=".68" style="stop-color:var(--w3)"/></linearGradient></defs>
+    <rect x="-1000" y="-300" width="3000" height="800" fill="url(#sky)"/>
+    <g id="stars" fill="var(--star)"></g>
+    <circle cx="858" cy="186" r="48" fill="var(--sun)" opacity=".25"/><circle cx="858" cy="186" r="30" fill="var(--sun)"/>
+    <path d="M60 190q30-22 66-10 34-26 74 0 34-8 52 10ZM600 130q26-18 56-8 30-20 62 2 26-6 44 6ZM1010 230q26-18 56-8 30-20 62 2 26-6 44 6ZM-260 150q26-18 56-8 30-20 62 2 26-6 44 6Z" fill="var(--cloud)"/>
+    <path d="M-1000 319V300Q-700 284-420 300T60 306 250 319ZM760 319Q860 300 1000 305T1500 292 2000 306V319Z" fill="var(--far)"/>
+    <rect x="-1000" y="318" width="3000" height="182" fill="url(#sea)"/>
+    <path d="M372 322Q392 306 424 304L446 296H566L590 303Q628 306 652 322Z" fill="var(--rock)"/><path d="M404 306Q440 288 476 294T560 291Q600 292 622 309 560 301 510 303T404 306Z" fill="var(--mid)"/>
+    <path d="M518 209 760 176V236Z" fill="var(--beam)"/>
+    <path d="M502 297 505.500 220H518.500L522 297Z" fill="var(--tower)"/><path d="M513 220H518.500L522 297H514Z" fill="#0b3a4422"/><path d="M502 216H522V221H502Z" fill="var(--post)"/><path d="M506 203H518V216H506Z" fill="var(--lamp)"/><path d="M504 204Q512 190 520 204Z" fill="var(--post)"/>
+    <path d="M300 345h46M430 338h70M590 344h38M690 358h62M210 366h54M380 372h80M540 380h58M820 340h50M120 342h36M960 362h60M-60 360h60" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".32"/>
+    <path d="M-1000 382C-300 372 100 432 500 432S1300 372 2000 382V500H-1000Z" fill="#fff" opacity=".55"/><path d="M-1000 390C-300 380 100 440 500 440S1300 380 2000 390V500H-1000Z" fill="var(--sand)"/>
+    <g id="scrub"></g>
+  </svg>
+  <svg id="canopy" aria-hidden="true"></svg>
+  <div id="clocks">
+    <div id="analog"></div>
+    <div id="digital"></div>
+  </div>
+  <div id="mob" role="img"></div>
+  <div id="deck"></div>
+  <canvas id="zoo" role="img" aria-label="Quokkas on the beach"></canvas>
+  <div id="tags" aria-hidden="true"></div>
+  <p id="wait" hidden></p>
+</section>
+<main>
+  <form id="ask" autocomplete="off">
+    <label for="answer">What time is it? Write it in words.</label>
+    <div class="row">
+      <input id="answer" type="text" placeholder="It’s …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button class="main" id="go">Check</button>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="row aid">
+      <span id="count"></span>
+      <div><button type="button" id="hint">Hint</button><button type="button" id="show">Show answer</button><button type="button" id="stop">Stop</button></div>
+    </div>
+  </form>
+  <section id="end" hidden>
+    <h2 id="score" tabindex="-1"></h2>
+    <p id="sum"></p>
+    <ul id="miss"></ul>
+    <div class="row"><button class="main" id="again">New round</button><button type="button" id="redo">Practise these again</button></div>
+  </section>
+  <details>
+    <summary>How to write the time</summary>
+    <ul id="guide"></ul>
+    <p>Up to half past, use “past” with the hour that has gone. After that, use “to” with the hour that is coming.</p>
+  </details>
+</main>
+<script>
+{
+/* ---- Language: only the past / to / o'clock form is accepted ---- */
+const N='twelve one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three'.split(' ');
+const MIN={5:'five',10:'ten',15:'fifteen',20:'twenty',25:'twenty-five',30:'thirty',35:'thirty-five',40:'forty',45:'forty-five',50:'fifty',55:'fifty-five'};
+const hour=h=>N[h%12];
+// The form we teach.
+const best=(h,m)=>m===0?`${hour(h)} o'clock`:m===15?`quarter past ${hour(h)}`:m===30?`half past ${hour(h)}`:m===45?`quarter to ${hour(h+1)}`:m<30?`${MIN[m]} past ${hour(h)}`:`${MIN[60-m]} to ${hour(h+1)}`;
+const norm=s=>s.toLowerCase().replace(/['’‘`´]/g,'').replace(/[-‐‑–—.,!?]/g,' ').replace(/\s+/g,' ').trim().replace(/^(its|it is|the time is) /,'').replace(/\bo clock\b/,'oclock');
+// Accepted answers.
+function ways(h,m){
+  const b=best(h,m);
+  return!m||m===30?[b]:m%30===15?[b,'a '+b]:[b,b.replace(/ (past|to) /,' minutes $1 ')];
+}
+// Recognised but not accepted, each with the reason to show: [phrase, reason].
+function others(h,m){
+  const H=hour(h),X=m<30?H:hour(h+1),n=m<30?m:60-m,w=MIN[n];
+  if(!m)return h%12?[]:['noon','midday','midnight','twelve noon','twelve midnight'].map(x=>[x,'Write it with “o’clock”.']);
+  const say='Write it with '+(m===30?'“half past”.':m<30?'“past”.':'“to”.');
+  const out=(m<10?['oh ','o ','zero ']:['']).map(z=>[`${H} ${z}${MIN[m]}`,say]);
+  if(m===30)return out;
+  const u=n===15?['quarter','a quarter',w,w+' minutes']:[w,w+' minutes'];
+  if(n===15)out.push(...[w,w+' minutes'].map(a=>[`${a} ${m<30?'past':'to'} ${X}`,'Use “quarter” for fifteen minutes.']));
+  for(const a of u)for(const c of m<30?['after']:['till','til','of','before'])out.push([`${a} ${c} ${X}`,`Use “${m<30?'past':'to'}”, not “${c}”.`]);
+  return out;
+}
+const others24=(h,m)=>h<13?[]:(m?(m<10?['oh ','o ','zero ']:['']).map(z=>`${N[h]} ${z}${MIN[m]}`):[`${N[h]} hundred`,`${N[h]} hundred hours`]).map(x=>[x,`Write it with ${!m?'“o’clock”':m===30?'“half past”':m<30?'“past”':'“to”'} and an hour from one to twelve.`]);
+const READ=new Map();
+for(let h=0;h<12;h++)for(let m=0;m<60;m+=5)for(const w of[...ways(h,m),...others(h,m).map(o=>o[0])])READ.set(norm(w),[h,m]);
+const VOCAB=new Set([...READ.keys(),...N.map(norm)].join(' ').split(' ').concat('hundred','hours','minute','and','the','am','pm','in','at','morning','afternoon','evening','night','thirty'));
+const pad=m=>String(m).padStart(2,'0'),clock12=(h,m)=>`${h%12||12}:${pad(m)}`;
+
+// Returns {ok, note} for a right answer, {free, note} for a nudge, {note} for a mistake.
+function judge(raw,h,m){
+  const s=norm(raw);
+  if(!s)return{free:1,note:'Type the time in words first.'};
+  if(/\d/.test(s))return{free:1,note:'Write the numbers as words, without digits.'};
+  const hit=ways(h,m).find(w=>norm(w)===s);
+  if(hit){
+    const low=raw.toLowerCase(),comp=hit.match(/\w+-\w+/g)||[],lost=comp.find(c=>!/[-‐‑–]/.test(low));
+    const note=lost?`Small detail: “${lost}” has a hyphen.`:/o'clock/.test(hit)&&!/o['’‘`´]clock/.test(low)?'Small detail: “o’clock” has an apostrophe.':'';
+    return{ok:1,note};
+  }
+  const odd=s.split(' ').find(w=>!VOCAB.has(w));
+  if(odd)return{note:`Check the spelling of “${odd}”.`};
+  if(/\b(am|pm|morning|afternoon|evening|night)$/.test(s))return{free:1,note:'Leave out the part of the day. Just the time is enough.'};
+  const half=s.match(/^half (\w+)$/);
+  if(half&&N.indexOf(half[1])>=0){
+    const x=N.indexOf(half[1])%12;
+    return{note:x===h%12&&m===30?'Close! People say that informally, but write “half past”.':`In English, “half ${half[1]}” means ${clock12(x,30)}. Write “half past” with the hour that has gone.`};
+  }
+  if(s===hour(h)&&!m)return{note:'Right hour. One word is still missing.'};
+  const near=[...others(h,m),...others24(h,m)].find(o=>norm(o[0])===s);
+  if(near)return{note:`That is the right time, but not the form we practise. ${near[1]}`};
+  if(/ (past|to) (thirteen|(four|fif|six|seven|eigh|nine)teen|twenty( one| two| three)?)$/.test(s)||/^(thirteen|\w+teen|twenty.*) oclock$/.test(s))return{note:'Use an hour from one to twelve, also when the digital clock shows 24 hours.'};
+  const got=READ.get(s);
+  if(got){
+    const says=`You wrote ${clock12(...got)}.`;
+    if(got[1]===m)return{note:`${says} The minutes are right, but check the hour.`+(m>30?' After half past, use the hour that is coming.':'')};
+    if(got[0]===h%12)return{note:`${says} The hour is right, but check the minutes.`};
+    return{note:`${says} Look at both clock hands again.`};
+  }
+  return{note:m?'That isn’t a complete time. Use minutes, then “past” or “to”, then the hour.':'That isn’t a complete time. Look at the long hand: it points straight up.'};
+}
+
+/* ---- Drawing ---- */
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+const typo=s=>s.replace("'",'’');
+const pt=(a,r)=>{const t=a*Math.PI/180;return[(110+r*Math.sin(t)).toFixed(1),(110-r*Math.cos(t)).toFixed(1)]};
+function drawAnalog(h,m,hint){
+  let k='';
+  for(let i=0;i<60;i++){const b=i%5===0,[x,y]=pt(i*6,b?85:88),[X,Y]=pt(i*6,91);k+=`<path d="M${x} ${y}L${X} ${Y}" stroke="#17302f" stroke-width="${b?4:1.5}"/>`}
+  for(let i=1;i<=12;i++){const[x,y]=pt(i*30,73);k+=`<text x="${x}" y="${+y+6.5}" text-anchor="middle" font-size="18" font-weight="800" fill="#17302f">${i}</text>`}
+  const halves=hint?`<path d="M110 18A92 92 0 0 1 110 202Z" fill="#cfe8d6"/><path d="M110 18A92 92 0 0 0 110 202Z" fill="#fbdcc2"/>`:'';
+  const hand=(a,l,w,c)=>`<g transform="rotate(${a} 110 110)"><rect x="${110-w/2}" y="${110-l}" width="${w}" height="${l+16}" rx="${w/2.6}" fill="${c}"/></g>`;
+  $('analog').innerHTML=`<svg viewBox="0 0 220 220" role="img" aria-label="Analog clock showing ${clock12(h,m)}" font-family="Outfit,Arial,sans-serif">
+  <g><circle cx="110" cy="110" r="109" fill="#5d4330"/><circle cx="110" cy="110" r="101" fill="#ecd6a6"/><circle cx="110" cy="110" r="97" fill="#fff"/>${halves}${k}
+  ${hand((h%12)*30+m/2,40,8,'#17302f')}${hand(m*6,62,5,'#c04a26')}<circle cx="110" cy="110" r="7" fill="#17302f"/><circle cx="110" cy="110" r="2.500" fill="#ecd6a6"/>${hint?`<g stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke" font-size="17" font-weight="800" fill="#17302f" text-anchor="middle"><text x="134" y="150">past</text><text x="87" y="150">to</text></g>`:''}</g></svg>`;
+}
+const SEG={a:'M8 4H32',b:'M36 8V32',c:'M36 40V64',d:'M8 68H32',e:'M4 40V64',f:'M4 8V32',g:'M8 36H32'};
+const ON=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+function drawDigital(h,m,is24){
+  const t=is24?pad(h):String(h%12||12).padStart(2),d=[...t,...pad(m)],xs=[34,84,146,196];
+  const seg=d.map((c,i)=>`<g transform="translate(${xs[i]} 38)">`+Object.keys(SEG).map(s=>`<path d="${SEG[s]}" stroke="${c!==' '&&ON[c].includes(s)?'#fff6df':'#ffffff12'}"/>`).join('')+'</g>').join('');
+  $('digital').innerHTML=`<svg viewBox="0 0 270 144" role="img" aria-label="Digital clock showing ${t.trim()}:${pad(m)}"><rect width="270" height="144" rx="12" fill="#5d4330"/><rect x="7" y="7" width="256" height="130" rx="7" fill="#ecd6a6"/><rect x="11" y="11" width="248" height="122" rx="5" fill="#123c41"/>
+  <g fill="none" stroke-width="7" stroke-linecap="round">${seg}</g><g fill="#fff6df"><circle cx="135" cy="62" r="4.500"/><circle cx="135" cy="88" r="4.500"/></g></svg>`;
+}
+/* Ten quokkas: name, pose, fur, darker back, belly, face, joey in the pouch. */
+const QUOKKAS=[['Banksia','sit','#9a7350','#6b4c36','#dcc3a0','#b07846',0],['Pebble','eat','#8d7a68','#5f5147','#d6c8b4','#a07f60',0],['Wren','sit','#a9835a','#775639','#e6d0ac','#bd8650',1],['Olive','back','#7d6650','#524135','#c9b598','#936a48',0],['Sandy','eat','#bb9468','#8a6745','#efdcb8','#c9925a',0],
+['Kelp','doze','#75604e','#4b3c33','#bfaa90','#8d6748',0],['Coral','sit','#a8714c','#764a33','#e4c4a0','#bb7443',0],['Marlo','sit','#907257','#614a3a','#d8c2a3','#a87850',1],['Dune','back','#b08d6b','#7f6148','#e8d5b6','#bf9264',0],['Biscuit','eat','#9c6c45','#6c472f','#dfbe95','#b56f3c',0]];
+const LEAF='<path d="M0 0Q-9-7-4-20 6-13 0 0ZM0 0Q3-12 15-15 13-3 0 0ZM0 0Q-13 3-18-7-7-10 0 0Z" fill="#5c8a45"/>';
+function quokka(i,end){
+  const[,pose,c,d,b,r,joey]=QUOKKAS[i],back=pose==='back',shut=end||pose==='doze',K='#231a17';
+  const feet=`<path d="M22 110Q20 101 32 101H42Q47 106 45 111H26ZM78 110Q80 101 68 101H58Q53 106 55 111H74Z" fill="${d}"/>`;
+  const ears=`<ellipse cx="33" cy="15" rx="8" ry="9.500" transform="rotate(-18 33 15)" fill="${d}"/><ellipse cx="67" cy="15" rx="8" ry="9.500" transform="rotate(18 67 15)" fill="${d}"/>${back?'':`<ellipse cx="34" cy="16" rx="4.500" ry="6" transform="rotate(-18 34 16)" fill="#d3a68c"/><ellipse cx="66" cy="16" rx="4.500" ry="6" transform="rotate(18 66 16)" fill="#d3a68c"/>`}`;
+  const eyes=shut?`<path d="M33 30q5 4 10 0M57 30q5 4 10 0" fill="none" stroke="${K}" stroke-width="2" stroke-linecap="round"/>`:`<g fill="${K}"><circle cx="38" cy="29" r="3.600"/><circle cx="62" cy="29" r="3.600"/></g><g fill="#fff"><circle cx="39.300" cy="27.600" r="1.200"/><circle cx="63.300" cy="27.600" r="1.200"/></g>`;
+  const face=back?'':`<ellipse cx="50" cy="40" rx="17" ry="11.500" fill="${r}"/><ellipse cx="50" cy="42" rx="12" ry="8.500" fill="${b}"/>${eyes}<path d="M45 34.500Q50 32 55 34.500 54 39.500 50 40 46 39.500 45 34.500Z" fill="${K}"/><path d="M38 41Q43 48 50 45 57 48 62 41" fill="none" stroke="${K}" stroke-width="1.700" stroke-linecap="round"/>`;
+  const arms=back?'':`<g fill="none" stroke="${d}" stroke-width="7" stroke-linecap="round"><path d="M30 64Q29 ${pose==='eat'?'74 43 66':'80 42 77'}"/><path d="M70 64Q71 ${pose==='eat'?'74 57 66':'80 58 77'}"/></g>${pose==='eat'?`<g transform="translate(50 64)">${LEAF}</g>`:''}`;
+  const kid=joey&&!back?`<g transform="translate(37 80) scale(.26)"><circle cx="31" cy="14" r="9" fill="${d}"/><circle cx="69" cy="14" r="9" fill="${d}"/><ellipse cx="50" cy="32" rx="25" ry="22" fill="${r}"/><g fill="${K}"><circle cx="38" cy="29" r="5"/><circle cx="62" cy="29" r="5"/><ellipse cx="50" cy="39" rx="6" ry="4"/></g></g><path d="M35 93Q50 85 65 93" fill="none" stroke="${d}" stroke-width="1.500"/>`:'';
+  return`<path d="M${back?'50 98Q48 110 62 112':'72 100Q88 110 97 104'}" fill="none" stroke="${d}" stroke-width="5" stroke-linecap="round"/>${feet}<path d="M50 42C70 46 81 76 79 95Q77 109 62 109H38Q23 109 21 95C19 76 30 46 50 42Z" fill="${c}"/>${back?`<path d="M50 100Q48 112 66 111" fill="none" stroke="${d}" stroke-width="5" stroke-linecap="round"/><path d="M50 52Q56 76 50 100 44 76 50 52Z" fill="${d}" opacity=".5"/>`:`<ellipse cx="50" cy="83" rx="18" ry="23" fill="${b}"/>${feet}`}${kid}${arms}${ears}<ellipse cx="50" cy="32" rx="25" ry="21" fill="${c}"/>${face}`;
+}
+// A Rottnest Island daisy grows where a time was missed.
+const DAISY='<path d="M50 112Q30 104 26 88 44 92 50 112ZM50 112Q70 104 75 90 57 92 50 112Z" fill="#6d8f4e"/><path d="M50 112Q46 88 37 74M50 112Q52 84 54 62M50 112Q56 92 67 80" fill="none" stroke="#5c7d43" stroke-width="2.500"/><g fill="#86a5e8"><circle cx="36" cy="72" r="8"/><circle cx="54" cy="59" r="9.500"/><circle cx="68" cy="78" r="7.500"/></g><g fill="#dfe8ff"><circle cx="36" cy="71" r="3"/><circle cx="54" cy="58" r="3.500"/><circle cx="68" cy="77" r="3"/></g>';
+// The same "random" numbers every time, so the scenery stays put.
+const seeded=n=>()=>{n=n*16807%2147483647;return n/2147483647};
+{
+  const r=seeded(7),R=(a,b)=>a+r()*(b-a),blob=(x,y,a,b,c)=>`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${a.toFixed(0)}" ry="${b.toFixed(0)}" fill="var(--${c})"/>`;
+  $('stars').innerHTML=Array.from({length:90},()=>`<circle cx="${R(-400,1400).toFixed(0)}" cy="${R(20,270).toFixed(0)}" r="${R(.6,1.7).toFixed(1)}"/>`).join('');
+  // Tea-trees with wind-swept crowns, and low scrub on both sides of the bay.
+  const tree=(x,y,k,l)=>{let o=`<path d="M${x} 500Q${x-4*l} ${y+90*k} ${x+10*l*k} ${y+30*k}M${x+6*l} 500Q${x+22*l*k} ${y+96*k} ${x+34*l*k} ${y+40*k}M${x-4*l} 500Q${x-24*l*k} ${y+100*k} ${x-26*l*k} ${y+48*k}" fill="none" stroke="var(--bark)" stroke-width="${6*k}"/>`;for(const[a,b,w,h,c]of[[-36,40,30,24,'near'],[44,34,36,28,'near'],[4,30,48,36,'near'],[-18,18,32,27,'mid'],[28,10,40,32,'mid'],[58,24,24,18,'mid'],[-26,8,17,11,'leaf'],[22,-6,24,13,'leaf'],[52,14,14,8,'leaf'],[2,24,16,8,'leaf']])o+=blob(x+a*l*k,y+b*k,w*k,h*k,c);return o};
+  let o=tree(104,330,.95,1)+tree(898,338,.9,-1)+tree(-130,300,1.3,1)+tree(1140,306,1.25,-1);
+  for(const l of[-1,1])for(let i=0;i<34;i++){const d=Math.pow(r(),.8)*560,x=500+l*(330+d),h=R(16,34)+Math.min(40,d*.1);o+=blob(x,478-h*.4+R(-6,10),R(24,46),h,['mid','near','leaf','mid','near'][i%5])}
+  $('scrub').innerHTML=o;
+  // Leaves hanging into view at the top.
+  let p='';for(let i=0;i<120;i++){const x=R(0,640),q=26+16*Math.sin(x/640*Math.PI*4)+8*Math.sin(x/640*Math.PI*10),y=R(-4,1)*1+r()*r()*q*1.35,a=R(-38,38),c=['leaf','mid','near'][i%3];for(const w of[-640,0,640])if(x+w>-20&&x+w<660)p+=`<ellipse cx="${(x+w).toFixed(0)}" cy="${y.toFixed(0)}" rx="3.600" ry="${R(9,14).toFixed(0)}" transform="rotate(${a.toFixed(0)} ${(x+w).toFixed(0)} ${y.toFixed(0)})" fill="var(--${c})"/>`}
+  $('canopy').innerHTML=`<defs><pattern id="twigs" width="640" height="90" patternUnits="userSpaceOnUse"><path d="M0 4Q160 16 320 4T640 4" fill="none" stroke="var(--bark)" stroke-width="4"/>${p}</pattern></defs><rect width="100%" height="64" fill="url(#twigs)"/>`;
+}
+function drawMob(res,total,fresh,end){
+  let o='';
+  for(let i=0;i<10;i++){
+    const v=res[i],now=i===res.length&&i<total;
+    o+=`<svg viewBox="0 0 100 112">${now?`<g transform="translate(50 112)">${LEAF}</g>`:''}${v?`<g class="${i===fresh?'pop':''}">${quokka(i,end)}</g>`:v===0?DAISY:''}</svg>`;
+  }
+  const here=res.map((v,i)=>v?QUOKKAS[i][0]:'').filter(Boolean);
+  $('mob').setAttribute('aria-label',here.length?`Quokkas on the ledge: ${here.join(', ')}`:'An empty limestone ledge');
+  $('mob').innerHTML=o;
+}
+
+/* ---- 3D quokkas (Three.js, loaded once the page is up) ----
+   Crazy mode: a whole beach to roam. Classic mode: a ledge, where every quokka idles in its own place.
+   Until the library is there, or if it can't load, classic mode shows the drawn quokkas from drawMob.
+   World units: a standing quokka is about 1 high. x runs right, y up, z towards the viewer; the wall
+   under the clocks is at z = -deep. Quokka models use 50 units per world unit, nose towards +x. */
+const NAMES=[...QUOKKAS.map(c=>c[0]),...'Shelly Sprout Hazel Nutmeg Rusty Clover Juniper Salty Pippin Honey Driftwood Truffle Skipper Maple Finn Poppy Mango Tilly Cocoa Barney Lupin Dusty Peanut Ziggy Acorn Fern Rocky Toffee Bramble Oscar Mabel Breeze Cricket Waffle Koda Willow Pickle Jasper'.split(' ')];
+const BAY=(()=>{
+  const LIB='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',SRI='sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==';
+  const PI=Math.PI,TAU=PI*2,{sin,cos,min,max,abs,hypot,atan2,sqrt,exp}=Math;
+  const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>a-TAU*Math.round(a/TAU);
+  const calm=matchMedia('(prefers-reduced-motion:reduce)'),VIEW=-PI/2; // VIEW: the heading that faces the viewer
+  let T3=null,loading=null,failed=false,on=false,raf=0,last=0,now=0,want=[],herd=[];
+  let ren,scene,cam,sun,fill,sky,set,mat,heads=[],coats=[],index,twig;
+  // Camera: looks straight ahead with a shifted lens, so upright things stay upright, like the clocks.
+  let W=0,H=0,f=1,camY=1,camZ=1,hor=0,deep=6,WALL=.55,spots=[],blocks=[];
+  let ledge=false,places=[],rows=[],marks=null,state={now:-1,missed:[]},dirty=true;
+  const scaleAt=z=>f/(camZ-z),half=z=>W/2/scaleAt(z),toScreen=(x,y,z)=>{const s=scaleAt(z);return[W/2+x*s,hor+(camY-y)*s,s]};
+
+  /* Poses: hip x y r, chest x y r, head x y pitch, feet x y (near front, far front, near back, far back; hind feet by the toes),
+     tail bend x y, tail tip x y, eyes open, flat hind feet, front and back foot spread, roll, sideways curl. */
+  const POSE={
+    stand:[-10,15,12.5,7,17.5,9.2,18,28,0,14,0,12,0,4,0,3,0,-31,5,-48,2,1,1,4.2,8,0,0],
+    run:[-9,20,11.8,9,25,8.6,21,35,0,16,19,15,18,3,0,2,0,-29,19,-46,20,1,.6,3.6,6.5,0,0],
+    sit:[-7,13,13.5,2,29,9.2,8,44,0,12,24,11,23,10,0,9,0,-26,4,-44,2,1,1,4,9,0,.003],
+    tall:[-5,20,12.2,1,38,8.6,5,53,-.05,10,33,9,32,6,0,5,0,-24,5,-41,2,1,1,3.6,7.5,0,0],
+    eat:[-7,13,13.5,2,28,9.2,9,42,.2,18,33,18,33,10,0,9,0,-26,4,-44,2,1,1,2.6,9,0,.003],
+    graze:[-10,15.5,12.6,8,14,9.2,21,13,.6,13,0,11,0,4,0,3,0,-31,5,-48,2,1,1,4.4,8.4,0,0],
+    lie:[-11,11.5,12,8,10,9.4,19,21,0,24,0,21,0,6,0,4,0,-32,4,-49,2,1,1,5.4,11.5,0,.007],
+    sleep:[-7,12.5,13.2,5,17,10,14,17,.6,13,0,11,0,9,0,8,0,-24,4,-34,3,0,1,4.4,9,0,.022],
+    flop:[-12,11,12,10,10.5,9.4,23,12.5,0,18,-8,21,-9,2,-13,-3,-14,-32,8,-48,9,1,.7,3,4,1.4,.01],
+    stretch:[-13,20,11.8,11,12.5,8.8,24,18,-.15,29,0,27,0,-3,0,-5,0,-33,14,-50,9,0,.8,5,7.5,0,0],
+    crouch:[-9,12.5,12.5,8,13.5,9.2,19,23,.05,14,0,12,0,5,0,4,0,-31,6,-47,5,1,1,4.4,8.4,0,0],
+    push:[-10,20,11.8,8,30,8.6,19,41,-.1,17,24,16,23,-15,0,-17,0,-31,12,-47,5,1,0,3.6,6.5,0,0],
+    air:[-10,21,11.8,9,26,8.6,21,36,.05,18,19,17,18,11,7,9,7,-29,23,-45,30,1,.6,3.6,6.5,0,0],
+    groom:[-7,13,13.5,2,28.5,9.2,9,42,.35,18,37,18,35,10,0,9,0,-26,4,-44,2,0,1,2.8,9,0,.003],
+    scratch:[-8,13,13.5,3,26,9.2,11,39,.1,13,13,12,14,9,21,9,0,-27,4,-45,2,0,1,4,11,.12,.02]};
+
+  /* ---- Quokka geometry: tubes along the spine, tail and limbs, rebuilt every frame ---- */
+  const TUBES=[['body',26,18],['tail',14,8],['arm',12,8],['arm',12,8],['leg',18,10],['leg',18,10]],VERTS=TUBES.reduce((s,t)=>s+t[1]*t[2],0);
+  const ring=new Float32Array(26*6);
+  let pos,nor,vi;
+  const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+  // pts: control points [x, y, z, radius, width]. k bends the whole quokka sideways along an arc.
+  function tube(pts,n,m,k){
+    const L=pts.length-1;
+    for(let i=0;i<n;i++){
+      const u=i/(n-1)*L,j=min(L-1,Math.floor(u)),t=u-j,a=pts[max(0,j-1)],b=pts[j],c=pts[j+1],d=pts[min(L,j+2)],o=i*6;
+      const x=cr(a[0],b[0],c[0],d[0],t),y=cr(a[1],b[1],c[1],d[1],t),z=cr(a[2],b[2],c[2],d[2],t),q=x*k;
+      if(abs(k)<1e-4){ring[o]=x;ring[o+2]=z}else{ring[o]=(1/k-z)*sin(q);ring[o+2]=1/k-(1/k-z)*cos(q)}
+      ring[o+1]=y;ring[o+3]=max(.05,cr(a[3],b[3],c[3],d[3],t));ring[o+4]=lerp(b[4],c[4],t);ring[o+5]=q;
+    }
+    for(let i=0;i<n;i++){
+      const o=i*6,p=max(0,i-1)*6,q=min(n-1,i+1)*6;
+      let tx=ring[q]-ring[p],ty=ring[q+1]-ring[p+1],tz=ring[q+2]-ring[p+2];const len=hypot(tx,ty,tz)||1,dr=clamp((ring[q+3]-ring[p+3])/len,-3,3);tx/=len;ty/=len;tz/=len;
+      let sx=-sin(ring[o+5]),sy=0,sz=cos(ring[o+5]);const dt=sx*tx+sz*tz;sx-=tx*dt;sy-=ty*dt;sz-=tz*dt;const sl=hypot(sx,sy,sz)||1;sx/=sl;sy/=sl;sz/=sl;
+      const ux=sy*tz-sz*ty,uy=sz*tx-sx*tz,uz=sx*ty-sy*tx,r=ring[o+3],w=ring[o+4];
+      for(let j=0;j<m;j++){
+        const a=j/m*TAU,c=cos(a),s=sin(a);
+        pos[vi]=ring[o]+ux*c*r+sx*s*r*w;pos[vi+1]=ring[o+1]+uy*c*r+sy*s*r*w;pos[vi+2]=ring[o+2]+uz*c*r+sz*s*r*w;
+        const nx=ux*c+sx*s/w-tx*dr,ny=uy*c+sy*s/w-ty*dr,nz=uz*c+sz*s/w-tz*dr,nl=hypot(nx,ny,nz)||1;
+        nor[vi]=nx/nl;nor[vi+1]=ny/nl;nor[vi+2]=nz/nl;vi+=3;
+      }
+    }
+  }
+  // Middle joint of a two-part limb. side 1 bends forwards, -1 backwards.
+  function joint(x0,y0,x1,y1,l,side,low){
+    const dx=x1-x0,dy=y1-y0,d=clamp(hypot(dx,dy),.1,2*l-.1),h=sqrt(l*l-d*d/4)*side;
+    return[x0+dx/2-dy/d*h,max(low,y0+dy/2+dx/d*h)];
+  }
+  function sculpt(c,p,tz1,tz2){
+    pos=c.geo.attributes.position.array;nor=c.geo.attributes.normal.array;vi=0;
+    const hx=p[0],hr=p[2]*1.15,hy=max(p[1]+.8,p[25]>.3?0:hr*.9),cx=p[3],cy=p[4],cr2=p[5]*1.2,kx=p[6],ky=p[7],k=p[26],dl=hypot(cx-hx,cy-hy)||1,ax=(cx-hx)/dl,ay=(cy-hy)/dl,low=p[25]>.3?-99:2.4,flat=p[22];
+    tube([[hx-ax*hr,hy-ay*hr,0,.1,.95],[hx-ax*hr*.7,hy-ay*hr*.7,0,hr*.72,.98],[hx,hy,0,hr,1],[lerp(hx,cx,.5),lerp(hy,cy,.5),0,(hr+cr2)*.5,.98],[cx,cy,0,cr2,.96],[lerp(cx,kx,.55)+ax,lerp(cy,ky,.55)-ay,0,9,1],[kx-1,ky-1,0,7,1]],26,18,k);
+    const tx=hx-ax*hr*.7,ty=max(4,hy-ay*hr*.7);
+    tube([[tx+5,ty+1,0,4.2,1],[tx-1,ty,0,3.5,1],[p[17]+1,max(1.9,p[18]),tz1,2,1],[p[19]+5,max(1.3,p[20]),tz2,1.1,1],[p[19]+5+(p[19]-p[17])*.16,max(1.2,p[20]+(p[20]-p[18])*.16),tz2+(tz2-tz1)*.2,.2,1]],14,8,k);
+    for(const s of[1,-1]){
+      const i=s>0?9:11,x=p[i],y=p[i+1],sx=cx+1.5,sy=cy-1.5,e=joint(sx,sy,x-.5,y+3.6,9,-1,low),hang=clamp((y-5)/12,0,1);
+      tube([[sx-1,sy+2,s*5.6,4,1],[sx,sy-1,s*6.8,4.3,.9],[e[0],e[1],s*(p[23]+3.2),3.1,1],[x-.6,y+3.8,s*p[23],2,1],[x+1.4,y+lerp(2,2.6,hang),s*p[23],2.2,1.1],[x+lerp(4.4,3.6,hang),y+lerp(1.4,.4,hang),s*p[23],.4,1.2]],12,8,k);
+    }
+    // Long hind feet: from the heel, flat on the ground, to the toes.
+    for(const s of[1,-1]){
+      const i=s>0?13:15,x=p[i],y=p[i+1],sx=hx,sy=hy,ox=x-lerp(8,14,flat),oy=y+lerp(12,2.8,flat),e=joint(sx,sy,ox,oy,11,1,low);
+      tube([[sx-2,sy+3,s*5,7.5,1],[sx+1,sy,s*7.4,9.2,.8],[e[0],e[1],s*(p[24]+1.6),6.2,.8],[lerp(e[0],ox,.6),lerp(e[1],oy,.6),s*p[24],3.4,.9],[ox,oy,s*p[24],2.5,1],[lerp(ox,x,.6),lerp(oy,y+2.1,.6),s*p[24],2.3,1.25],[x+1,y+1.9,s*(p[24]+.4),1.9,1.5],[x+5.5,y+1.2,s*(p[24]+.6),.3,1.6]],18,10,k);
+    }
+    c.geo.attributes.position.needsUpdate=c.geo.attributes.normal.needsUpdate=true;
+    // The head rides on the end of the bent spine.
+    const q=kx*k,b=abs(k)<1e-4;c.head.position.set(b?kx:sin(q)/k,ky,b?0:(1-cos(q))/k);
+    c.head.rotation.set(0,c.look-q,-p[8]-c.nod);
+    // The joey looks out of the pouch when its mother sits up.
+    if(c.joey){const u=clamp((ay-.45)/.35,0,1);c.joey.visible=u>.05;c.joey.scale.setScalar(.47*max(.05,u));c.joey.position.set(lerp(hx,cx,.4)+ay*14*lerp(.6,1,u),lerp(hy,cy,.4)-ax*14*lerp(.6,1,u),0);c.joey.rotation.set(0,sin(now*.7+c.id)*.5,.1+sin(now*1.1)*.1)}
+    c.leaf.visible=c.step?.a==='eat';if(c.leaf.visible)c.leaf.position.set((p[9]+p[11])/2+3,(p[10]+p[12])/2+2,0);
+  }
+  // Fur colours for the tubes: u runs along the part, a is the angle from its top (0) to its underside (pi).
+  const speck=(i,j)=>{const n=sin(i*12.9898+j*78.233)*43758.5453;return n-Math.floor(n)};
+  function paint(k){
+    const[,,fur,dark,belly,face]=QUOKKAS[k],C=h=>new T3.Color(h),F=C(fur),D=C(dark),B=C(belly),R=C(face),out=new Float32Array(VERTS*3);let v=0;
+    TUBES.forEach(([part,n,m],q)=>{for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+      const u=i/(n-1),r=j/m*TAU,a=min(r,TAU-r),c=F.clone();
+      if(part==='body'){c.lerp(D,clamp(1-a/1.1,0,1)*.6);if(u>.62)c.lerp(R,(u-.62)*1.3);c.lerp(B,clamp((a-1.75)*1.8,0,1))}
+      else if(part==='tail')c.lerp(D,.75);
+      else if(part==='arm')c.lerp(D,clamp((u-.4)*2,0,.85));
+      else c.lerp(D,clamp((u-.42)*2.4,0,.8));
+      c.multiplyScalar(1+(speck(i+q*31,j)-.5)*(part==='tail'?.08:.24));
+      out[v++]=c.r;out[v++]=c.g;out[v++]=c.b}});
+    return new T3.BufferAttribute(out,3);
+  }
+  // Join parts into one vertex-coloured geometry. col is a colour, or a function of the vertex position.
+  function merge(parts){
+    const P=[],N=[],C=[],I=[],v=new T3.Vector3;
+    for(const[g,col,m]of parts){
+      if(m)g.applyMatrix4(m);const o=P.length/3,p=g.attributes.position,n=g.attributes.normal;
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const c=typeof col==='function'?col(v):col;P.push(v.x,v.y,v.z);N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(c.r,c.g,c.b)}
+      for(const i of g.index.array)I.push(i+o);g.dispose();
+    }
+    const g=new T3.BufferGeometry;g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('normal',new T3.Float32BufferAttribute(N,3));g.setAttribute('color',new T3.Float32BufferAttribute(C,3));g.setIndex(I);return g;
+  }
+  const at=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new T3.Matrix4().compose(new T3.Vector3(x,y,z),new T3.Quaternion().setFromEuler(new T3.Euler(rx,ry,rz)),new T3.Vector3(sx,sy,sz));
+  function headOf(k){
+    const[,,fur,dark,belly,face]=QUOKKAS[k],C=h=>new T3.Color(h),F=C(fur),D=C(dark),B=C(belly),R=C(face),K=C('#1d1614'),PINK=C('#cf9f88'),WH=C('#ffffff');
+    const ball=(a=16,b=12)=>new T3.SphereGeometry(1,a,b);let n=0;
+    const skin=v=>{n++;const c=F.clone().lerp(D,clamp((v.y-2)/7,0,1)*.55).lerp(R,clamp(1-abs(v.y+.5)/6,0,1)*clamp((v.x+4)/9,0,1)*.8).lerp(B,clamp((-v.y-3.5)/3,0,1)*.9);return c.multiplyScalar(1+(speck(n,3)-.5)*.2)};
+    const snout=v=>R.clone().lerp(B,clamp((-v.y-.6)/2.4,0,1)).lerp(D,clamp((v.y-.2)/2.6,0,1)*.45);
+    // Points on the muzzle, for the smile: az runs from the nose to the cheek, el is up or down.
+    const lip=(az,el)=>new T3.Vector3(5.9+6.1*1.015*cos(el)*cos(az),-2.6+5.1*1.015*sin(el),6.5*1.015*cos(el)*sin(az));
+    const parts=[[ball(40,28),skin,at(0,0,0,0,0,0,10.3,9.6,10.6)],[ball(28,20),snout,at(5.9,-2.6,0,0,0,0,6.1,5.1,6.5)],[ball(),K,at(11.4,-.2,0,0,0,-.2,1.4,1.5,2.4)]];
+    for(const s of[1,-1]){
+      parts.push([ball(20,14),D,at(-2,9,s*6.9,s*.5,0,.05,1.7,4.2,3.9)],[ball(16,12),PINK,at(-.9,8.9,s*6.9,s*.5,0,.05,1.1,3.1,2.8)]);
+      const g=new T3.TubeGeometry(new T3.CatmullRomCurve3([[.0,-.42],[.3,-.58],[.68,-.5],[1.05,-.22],[1.28,.08]].map(([a,e])=>lip(s*a,e))),16,.24,6);
+      parts.push([g,K,null]);
+      for(const a of[-.14,.06,.24])parts.push([new T3.BoxGeometry(.13,.13,6),D,at(8.6,-2.4+a*6,s*7,a*s*-1,s*.4,0)]);
+    }
+    const open=[],shut=[];
+    for(const s of[1,-1]){
+      open.push([ball(),D,at(6.9,2.8,s*6.2,0,-s*.7,0,1.2,2.6,2.7)],[ball(),K,at(7.3,2.8,s*6.5,0,-s*.7,0,1.4,2.3,2.3)],[ball(8,6),WH,at(8.7,3.8,s*6.5,0,0,0,.5,.62,.62)]);
+      shut.push([new T3.TorusGeometry(1.9,.32,6,12,PI),K,at(8,3.2,s*6.5,PI,PI/2-s*.75,0)]);
+    }
+    return[merge(parts),merge(open),merge(shut)];
+  }
+  // A sprig to nibble.
+  function sprig(){
+    const g=[],a=[new T3.Color('#6f9a4a'),new T3.Color('#4f7d3a')];g.push([new T3.CylinderGeometry(.35,.35,14,6),new T3.Color('#7a5a3c'),at(1,1,0,0,0,-.5)]);
+    for(let i=0;i<7;i++)g.push([new T3.SphereGeometry(1,8,6),a[i%2],at(2.5+i*.7,2+i*1.2,(i%2?1:-1)*2,(i%2?1:-1)*.9,0,-.6,.8,3.2,1.4)]);
+    return merge(g);
+  }
+
+  /* ---- Scene ---- */
+  const css=v=>{const e=$('zoo');e.style.color=`var(${v})`;return getComputedStyle(e).color};
+  const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T3.CanvasTexture(c);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=8;return t};
+  function init(){
+    T3=window.THREE;
+    ren=new T3.WebGLRenderer({canvas:$('zoo'),antialias:true,alpha:true});
+    ren.shadowMap.enabled=true;ren.shadowMap.type=T3.PCFSoftShadowMap;
+    scene=new T3.Scene;cam=new T3.Camera;scene.add(cam);
+    sky=new T3.HemisphereLight('#ffffff','#8a9aa0',1);sun=new T3.DirectionalLight('#ffffff',1);fill=new T3.DirectionalLight('#ffffff',1);
+    sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;sun.shadow.radius=4;
+    scene.add(sky,sun,sun.target,fill);
+    mat=new T3.MeshLambertMaterial({vertexColors:true});
+    index=[];let o=0;for(const[,n,m]of TUBES){for(let i=0;i<n-1;i++)for(let j=0;j<m;j++){const a=o+i*m+j,b=o+i*m+(j+1)%m;index.push(a,b,a+m,b,b+m,a+m)}o+=n*m}
+    index=new T3.BufferAttribute(new Uint16Array(index),1);
+    coats=QUOKKAS.map((_,k)=>paint(k));heads=QUOKKAS.map((_,k)=>headOf(k));twig=sprig();
+    new MutationObserver(dress).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+    matchMedia('(prefers-color-scheme:dark)').addEventListener('change',dress);
+  }
+  const dummy=()=>new T3.Object3D;
+  // Many copies of one small shape: leaves and blades of grass.
+  function many(to,geo,list,cast=true){
+    const o=new T3.InstancedMesh(geo,new T3.MeshLambertMaterial({color:'#ffffff'}),list.length),d=dummy(),c=new T3.Color;
+    list.forEach((q,i)=>{d.position.set(...q.p);d.rotation.set(...q.r);d.scale.set(...q.s);d.updateMatrix();o.setMatrixAt(i,d.matrix);o.setColorAt(i,c.set(q.c))});
+    o.castShadow=cast;o.receiveShadow=true;o.frustumCulled=false;to.add(o);return o;
+  }
+  // A weathered limestone boulder with a flat top to sit on.
+  function boulder(to,x,z,w,h,seed,col){
+    const g=new T3.SphereGeometry(1,44,30),p=g.attributes.position,v=new T3.Vector3,C=[],r=seeded(seed*71+3),a=new T3.Color(col),b=new T3.Color(css('--pit')),c=new T3.Color;
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i);const n=sin(v.x*3.1+seed)*cos(v.y*2.7+seed*2)*.1+sin(v.z*4.3+seed*3+v.x*2)*.07+sin(v.x*11+v.y*9+seed)*cos(v.z*12)*.045,k=1+n,sq=q=>Math.sign(q)*Math.pow(abs(q),.72);
+      const Y=(sq(v.y)*k+.35)/1.05*h;p.setXYZ(i,sq(v.x)*k*w*.62,min(h+n*.12*h,Y),sq(v.z)*k*w*.56);c.copy(a).lerp(b,clamp(.35-n*4-v.y*.35+(r()-.5)*.22,0,.85));C.push(c.r,c.g,c.b)}
+    g.setAttribute('color',new T3.Float32BufferAttribute(C,3));g.computeVertexNormals();
+    const o=new T3.Mesh(g,new T3.MeshLambertMaterial({vertexColors:true}));o.position.set(x,0,z);o.castShadow=o.receiveShadow=true;to.add(o);
+  }
+  // A tea-tree bush: short bent stems and a crown of small leaves.
+  function bush(to,x,y,z,k,seed){
+    const r=seeded(seed*977+13),g=new T3.Group,L=[],cs=['--leaf','--mid','--near'].map(css);
+    for(const[a,l]of[[.35,.8],[-.4,.75],[.05,.9]]){const o=new T3.Mesh(new T3.CylinderGeometry(.03,.055,l,7),new T3.MeshLambertMaterial({color:css('--bark')}));o.position.set(-a*.55,l/2-.03,0);o.rotation.z=a;o.castShadow=true;g.add(o)}
+    for(const[X,Y,Z,R]of[[-.36,.74,0,.34],[.34,.8,.02,.38],[0,.98,-.05,.4],[.02,.72,.18,.32]]){
+      const o=new T3.Mesh(new T3.SphereGeometry(R*.86,12,9),new T3.MeshLambertMaterial({color:cs[2]}));o.position.set(X,Y,Z);o.scale.y=.72;o.castShadow=true;g.add(o);
+      for(let i=0;i<110;i++){const u=r()*2-1,t=r()*TAU,q=sqrt(1-u*u);L.push({p:[X+q*cos(t)*R,Y+u*R*.76,Z+q*sin(t)*R],r:[r()*1.6-.8+q*sin(t),r()*TAU,r()*1.6-.8-q*cos(t)],s:[.022,.085+r()*.05,.04],c:cs[Math.floor(clamp(1.6-u*1.3+r()-.5,0,2.99))]})}
+    }
+    many(g,new T3.SphereGeometry(1,6,5),L);g.position.set(x,y,z);g.scale.setScalar(k);to.add(g);
+  }
+  // Rottnest Island daisy: pale blue pompons on thin stems.
+  function daisy(to,x,y,z,k){
+    const g=new T3.Group,put=(geo,c,X,Y,Z,rx=0,rz=0)=>{const o=new T3.Mesh(geo,new T3.MeshLambertMaterial({color:c}));o.position.set(X,Y,Z);o.rotation.set(rx,0,rz);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+    for(let i=0;i<9;i++){const a=i/9*TAU,e=put(new T3.SphereGeometry(1,10,6),i%2?'#6d8f4e':'#83a35c',cos(a)*.2,.14,sin(a)*.2);e.scale.set(.24,.035,.09);e.rotation.set(0,-a,.55)}
+    const petals=[],r=seeded(41);
+    for(const[X,Z,h]of[[-.24,.02,.72],[.03,-.04,.98],[.27,.04,.62],[.1,.16,.46]]){
+      put(new T3.CylinderGeometry(.018,.022,h,6),'#5c7d43',X*.7,h/2,Z*.7,0,-X*.55);
+      const cx=X*1.02,cy=h+.02;put(new T3.SphereGeometry(.105,12,9),'#6f90d8',cx,cy,Z*.8);
+      for(let i=0;i<46;i++){const u=r()*1.5-.5,t=r()*TAU,q=sqrt(max(0,1-u*u));petals.push({p:[cx+q*cos(t)*.13,cy+u*.11,Z*.8+q*sin(t)*.13],r:[0,0,0],s:[.034,.028,.034],c:u>.72?'#f3f6ff':i%3?'#8fadee':'#a9c1f6'})}
+    }
+    many(g,new T3.SphereGeometry(1,7,5),petals);g.position.set(x,y,z);g.scale.setScalar(k);to.add(g);
+  }
+  // On the ledge: a few leaves wait at the next free place, and a daisy grows where a time was missed.
+  function mark(){
+    if(!T3||!ledge||!set)return;
+    if(marks){marks.removeFromParent();marks.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
+    marks=new T3.Group;set.add(marks);dirty=true;
+    const p=places[state.now];if(p)many(marks,new T3.SphereGeometry(1,12,7),[[-.17,.05,.5],[.02,-.02,-.3],[.2,.07,.15],[.03,.2,-.8]].map(([x,z,a],i)=>({p:[p.x+x,p.y+.035+i*.008,z+.2],r:[0,a,.08],s:[.17,.022,.07],c:i%2?'#77a352':'#5c8a45'})));
+    for(const i of state.missed)if(places[i])daisy(marks,places[i].x,places[i].y,0,.82);
+  }
+  const stone=(seed,rw,rh)=>{const base=css('--rock'),pit=css('--pit');const t=canvasTex(1024,256,c=>{const r=seeded(seed);c.fillStyle=base;c.fillRect(0,0,1024,256);c.fillStyle=pit;for(let i=0;i<14;i++){c.globalAlpha=.12+r()*.2;const y=r()*256;c.beginPath();c.moveTo(0,y);for(let x=0;x<=1024;x+=64)c.lineTo(x,y+sin(x/1024*TAU*2+i)*7);for(let x=1024;x>=0;x-=64)c.lineTo(x,y+5+r()*7+sin(x/1024*TAU*2+i)*7);c.fill()}for(let i=0;i<150;i++){c.globalAlpha=.15+r()*.35;c.beginPath();c.ellipse(20+r()*984,8+r()*240,2+r()*9,1.5+r()*5,r()*.6-.3,0,TAU);c.fill()}});t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(rw,rh);return t};
+  // Ground, rocks and plants. Called again when the size or the theme changes.
+  function dress(){
+    if(!T3||!W)return;
+    if(set){scene.remove(set);set.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of[o.material].flat()){m.map?.dispose();m.dispose()}o.isInstancedMesh&&o.dispose()}})}
+    set=new T3.Group;scene.add(set);marks=null;
+    const night=getComputedStyle(document.documentElement).colorScheme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
+    // Late-morning sun, or a bright moon: quokkas are up at night.
+    sky.color.set(night?'#93b4e6':'#e6f3f8');sky.groundColor.set(night?'#3b4658':'#c9ad84');sky.intensity=night?1.5:1.75;
+    sun.color.set(night?'#b9ccff':'#fff0cf');sun.intensity=night?1.25:2.3;fill.color.set(night?'#ffd9a8':'#ffffff');fill.intensity=night?.45:.5;
+    const wide=half(-deep)+2,add=(g,m,x,y,z,cast=true)=>{const o=new T3.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;set.add(o);return o};
+    const L=(c,map)=>new T3.MeshLambertMaterial(map?{map}:{color:c});
+    dirty=true;
+    if(ledge){
+      for(const w of rows){
+        if(w.h<1){add(new T3.BoxGeometry(w.w,w.h+.05,1),L('#9a7450'),w.x,w.y-(w.h+.05)/2,0,false);continue} // the timber shelf on a phone
+        const s=new T3.MeshBasicMaterial({color:'#d9cdbd',map:stone(5,w.w/9,1.25)});add(new T3.BoxGeometry(w.w,w.h,.94),s,w.x,w.y-.05-w.h/2,0,false);add(new T3.BoxGeometry(w.w,.05,1),L(css('--sand')),w.x,w.y-.025,0,false)}
+      const w=half(0)+1;sun.target.position.set(0,.4,0);sun.position.set(-3.5,7,5);fill.position.set(5,3,6);
+      Object.assign(sun.shadow.camera,{left:-w,right:w,top:5,bottom:-5,near:.5,far:30});sun.shadow.camera.updateProjectionMatrix();
+      mark();if(calm.matches)still();return;
+    }
+    const sand=css('--sand'),dip=css('--dip');
+    const dunes=canvasTex(1024,1024,c=>{const r=seeded(23);c.fillStyle=sand;c.fillRect(0,0,1024,1024);
+      for(let i=0;i<60;i++){const x=r()*1024,y=r()*1024,R=50+r()*120;for(const X of[x-1024,x,x+1024]){const q=c.createRadialGradient(X,y,0,X,y,R);q.addColorStop(0,dip);q.addColorStop(1,'transparent');c.globalAlpha=.17;c.fillStyle=q;c.fillRect(X-R,y-R,2*R,2*R)}}
+      for(let i=0;i<2600;i++){c.globalAlpha=.1+r()*.25;c.fillStyle=i%3?dip:'#fff';c.fillRect(r()*1024,r()*1024,2+r()*3,1.5+r()*2)}});
+    dunes.wrapS=dunes.wrapT=T3.RepeatWrapping;dunes.repeat.set(wide*2/9,(deep+1.5)/9);
+    const fl=add(new T3.PlaneGeometry(wide*2,deep+1.5),L(0,dunes),0,0,(1.5-deep)/2,false);fl.rotation.x=-PI/2;
+    // The low limestone shelf at the back.
+    add(new T3.BoxGeometry(wide*2,WALL+3,.5),L(0,stone(9,wide/5,1.6)),0,(WALL-3)/2,-deep-.25);
+    add(new T3.BoxGeometry(wide*2,.05,.54),L(css('--sand')),0,WALL-.025,-deep-.25,false);
+    blocks=[];spots=[];
+    const rock=css('--rock'),seat=(x,z,w,h,n)=>{boulder(set,x,z,w,h,n,rock);blocks.push({x,z,r:w*.66});spots.push({x,y:h*.985,z,kind:'box',r:w})};
+    const zb=-deep+.72,xb=half(zb),shrub=(x,z,k,n)=>{bush(set,x,0,z,k,n);blocks.push({x,z,r:.62*k})};
+    seat(-xb*.72,zb,1.45,.95,2);seat(-xb*.72+1.3,zb-.05,1.05,.5,5);
+    if(W>560)seat(xb*.4,zb-.05,1.25,.68,8);
+    shrub(xb*.84,zb,1.15,3);if(W>900)shrub(-xb*.94,zb-.1,1.05,6);
+    // More scrub behind the shelf at both sides, clear of the clocks.
+    const xw=half(-deep-1.1);for(const[u,k,n]of[[-.97,1.15,11],[-.8,.85,12],[.72,.8,13],[.93,1.2,14]])bush(set,u*xw,WALL-.62,-deep-1.1,k,n);
+    // Tussocks, some shells and fallen leaves. Quokkas hop straight through them.
+    const r=seeded(77),grass=[],bits=[],greens=[css('--leaf'),css('--dry'),css('--mid')];
+    for(let i=0,n=clamp(Math.round(W/60),7,20);i<n;i++){
+      const z=i%3?-deep+.3+r()*.5:-r()*(deep-1)-.3,x=(r()*2-1)*(half(z)-.2);
+      for(let j=0;j<16;j++){const a=r()*TAU,t=.15+r()*.55,h=.16+r()*.2;grass.push({p:[x+cos(a)*(.03+h*t*.5),h*.45,z+sin(a)*(.03+h*t*.5)],r:[sin(a)*t,0,-cos(a)*t],s:[1,h,1],c:greens[Math.floor(r()*3)]})}
+    }
+    many(set,new T3.ConeGeometry(.013,1,4),grass);
+    for(let i=0;i<46;i++){const z=-r()*deep,x=(r()*2-1)*half(z);bits.push(i%4?{p:[x,.012,z],r:[0,r()*TAU,0],s:[.07,.009,.022],c:i%2?css('--dry'):css('--leaf')}:{p:[x,.018,z],r:[0,r()*TAU,0],s:[.05,.028,.042],c:'#f6e6dc'})}
+    many(set,new T3.SphereGeometry(1,8,6),bits);
+    const w=half(-deep)+1;sun.target.position.set(0,0,-deep/2);sun.position.set(-4.5,8,2.5);fill.position.set(5,4,8);
+    Object.assign(sun.shadow.camera,{left:-w,right:w,top:deep+3,bottom:-deep-3,near:.5,far:30});sun.shadow.camera.updateProjectionMatrix();
+    if(calm.matches)still();
+  }
+  function measure(){
+    if(!on||!T3)return;
+    const r=$('stage').getBoundingClientRect(),d=$('deck').getBoundingClientRect();if(!r.width)return;
+    const w0=W&&half(-deep/2),d0=deep;W=r.width;H=r.height;
+    const lens=()=>{const n=.5;cam.position.set(0,camY,camZ);cam.projectionMatrix.makePerspective(-W/2*n/f,W/2*n/f,hor*n/f,(hor-H)*n/f,n,80);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();ren.setPixelRatio(min(2,devicePixelRatio||1));ren.setSize(W,H,false)};
+    if(ledge){
+      // Line the ledge up with the places in #mob: one row of ten, or two rows of five on a phone.
+      const cells=[...$('mob').children].map(e=>{const q=e.getBoundingClientRect();return{x:q.left-r.left+q.width/2,w:q.width,y:q.bottom-r.top-parseFloat(getComputedStyle(e).borderBottomWidth)+5}});
+      if(!cells.length||!cells[0].w)return;
+      const px=cells[0].w*.8;camZ=12;camY=3.2;f=px*camZ;const near=f/(camZ-.5),low=cells[cells.length-1].y;hor=low-camY*near;lens();
+      places=cells.map((q,i)=>({kind:'place',i,x:(q.x-W/2)/px,y:camY-(q.y-hor)/near,z:0}));spots=blocks=[];
+      rows=[{x:0,y:0,w:2*half(0)+2,h:3}];
+      if(cells[0].y<low-9)rows.push({x:(places[0].x+places[4].x)/2,y:places[0].y,w:places[4].x-places[0].x+1.25,h:.09});
+      dress();
+      for(const c of herd){c.home=c.on=places[c.home.i];c.goal=null;c.x=c.home.x;c.y=c.home.y;c.z=0;c.q=[];c.step=null;c.out=0}
+      if(calm.matches)still();return;
+    }
+    const front=clamp(W*.112,62,98),back=front/1.75,y0=d.top-r.top+parseFloat(getComputedStyle($('deck')).paddingTop);
+    camY=(H-y0)/(front-back);deep=camY*.95;camZ=deep/.75;f=front*camZ;hor=y0-camY*back;
+    lens();
+    dress();
+    if(w0)for(const c of herd){c.x*=half(-deep/2)/w0;c.z=max(c.z*deep/d0,.5-deep);c.y=0;c.on=c.goal=null;c.q=[];c.step=null;c.out=0}
+    if(calm.matches)still();
+  }
+
+  /* ---- Behaviour ---- */
+  const wallZ=()=>-deep-.25,floorZ=()=>rnd(-deep+.5,-.45);
+  const crowd=()=>clamp(1-(herd.length-12)*.01,.68,1);
+  const taken=s=>herd.some(o=>o.goal===s),clear=(x,z,r=.5)=>!blocks.some(b=>hypot(b.x-x,b.z-z)<b.r+r);
+  // A free place on the floor, away from furniture and preferably from other quokkas.
+  function spot(){
+    let best=null,score=-1;
+    for(let i=0;i<8;i++){const z=floorZ(),x=rnd(-1,1)*(half(z)-.7);if(!clear(x,z))continue;const s=min(2.5,...herd.map(o=>hypot((o.tx??o.x)-x,(o.tz??o.z)-z)))+rnd(0,.6);if(s>score){score=s;best={x,z}}}
+    return best||{x:0,z:-deep/2};
+  }
+  const go=(a,p=spot())=>({a,x:p.x,z:p.z}),hold=(a,lo,hi)=>({a,d:rnd(lo,hi)}),face=(spread=1)=>({a:'turn',th:VIEW+rnd(-spread,spread)}),toward=(c,x,z)=>({a:'turn',th:atan2(c.z-z,x-c.x)});
+  const leap=(x,y,z,goal=null)=>({a:'jump',x,y,z,goal});
+  const drop=c=>{let x,z,i=0;do{x=clamp(c.x+rnd(-1.6,1.6),-half(-deep)+.8,half(-deep)-.8);z=max(c.z,-deep)+rnd(.9,2)}while(!clear(x,z)&&i++<12);return[{a:'turn',x,z},hold('crouch',.3,.6),leap(x,0,min(z,-.5)),hold('stand',.2,.5)]};
+  // A happy twirl: three quick hops on the spot.
+  const twirl=c=>{const d=pick([-1,1]);return[0,1,2].map(i=>({...leap(c.x,c.y,c.z,c.on),th:c.th+d*TAU/3*(i+1)}))};
+  // Idling on the ledge: everything happens in the quokka's own place.
+  const clockAt=c=>{const q=$(pick(['analog','digital'])).getBoundingClientRect(),r=$('stage').getBoundingClientRect(),s=scaleAt(0);return{th:atan2(.8,(q.left-r.left+q.width/2-W/2)/s-c.x),nod:-.45}};
+  function idle(c){
+    const watch=()=>{
+      const n=pick(herd.filter(o=>o!==c&&!o.bye&&abs(o.y-c.y)<.1)),t=pick([{th:VIEW,nod:0},clockAt(c),{th:rnd(-PI,0),nod:-.55},{th:VIEW-.9,to:VIEW+.9,nod:-.3},...(n?[{th:n.x>c.x?0:PI,nod:0},{th:n.x>c.x?0:PI,nod:0}]:[])]);
+      if(t.to&&Math.random()<.5)[t.th,t.to]=[t.to,t.th];return t};
+    const gaze=(a,lo,hi)=>{const w=watch(),mid=w.to?VIEW:w.th;return[{a:'turn',th:VIEW+clamp(wrap(mid-VIEW),-1.3,1.3)+rnd(-.3,.3)},{...hold(a,lo,hi),watch:w}]};
+    const w=[[4,()=>[face(1.2),hold('sit',2.5,6)]],
+      [4,()=>gaze(pick(['sit','sit','stand','lie','tall']),2.5,5)],
+      [3.5,()=>[face(.8),hold('sit',.4,.8),hold('eat',3.5,6.5),hold('sit',1,2)]],
+      [2.5,()=>[face(1.3),hold('stand',.5,1),hold('sleep',6,12),hold('stretch',1.2,1.7),hold('sit',1.5,3)]],
+      [1.3,()=>[face(1.2),hold('lie',2.5,5),hold('sit',1,2)]],
+      [1.2,()=>[face(.5),hold('lie',.6,1),hold('flop',4,7),hold('lie',.5,.9)]],
+      [1.6,()=>[...twirl(c),face(.8),hold('sit',1.2,2.5)]],
+      [2,()=>[face(1),hold('sit',.5,1),hold('groom',2.5,4.5),hold('sit',.5,1.5)]],
+      [1.4,()=>[face(1),hold('scratch',1.6,3),hold('sit',1,2)]],
+      [1,()=>[{a:'turn',th:-VIEW+rnd(-.5,.5)},hold('sit',3,6)]]];
+    let n=Math.random()*w.reduce((s,e)=>s+e[0],0);
+    return w.find(e=>(n-=e[0])<0)[1]();
+  }
+  function plan(c){
+    if(c.home)return idle(c);
+    const up=s=>{c.goal=s;c.stay=Math.floor(rnd(1,4));return[{a:'turn',x:s.x,z:s.z},{a:'crouch',d:rnd(.4,.7)},leap(s.x,s.y,s.z,s)]};
+    if(c.on){
+      if(c.stay-->0)return[face(1.3),hold(pick(['sit','lie','groom','sleep','sit','eat','tall']),3,6)];
+      if(c.on==='wall'&&Math.random()<.4){c.stay=1;return[{a:'run',x:clamp(c.x+pick([-1,1])*rnd(1.5,4),-half(-deep)+.6,half(-deep)-.6),z:wallZ()}]}
+      return drop(c);
+    }
+    const mate=pick(herd.filter(o=>o!==c&&!o.bye&&!o.on&&!o.goal&&o.step?.a!=='jump')),low=spots.filter(s=>!taken(s));
+    const w=[[5,()=>[go('run'),face(1.6),hold(pick(['sit','stand','sit','tall']),1.5,4)]],
+      [4,()=>[go('walk'),hold('graze',2,4),...(Math.random()<.5?[go('walk'),hold('graze',1.5,3)]:[]),hold('sit',.8,1.5)]],
+      [2.5,()=>[face(1),hold('sit',.4,.8),hold('eat',3,6),hold('sit',1,2)]],
+      [2.2,()=>[face(1.3),hold('stand',.4,.8),hold('sleep',5,9),hold('stretch',1.1,1.6)]],
+      [1.3,()=>[face(1),hold('lie',1,2),hold('flop',3,6),hold('lie',.4,.7)]],
+      [2.2,()=>[...twirl(c),hold('sit',1,1.8)]],
+      [1.8,()=>[face(1),hold('sit',.5,1),hold('groom',2.5,4.5)]],
+      [1.4,()=>[face(1.2),hold('scratch',1.6,3),hold('sit',.8,1.6)]],
+      [2.5,()=>[go('run'),go('run'),...(Math.random()<.5?[go('run')]:[]),face(),hold('sit',1,2)]],
+      [mate?1.8:0,()=>[{a:'hunt',o:mate,d:rnd(3,5)},hold('sit',.8,1.6)]],
+      [mate?2:0,()=>{ // Go and say hello, nose to nose.
+        const l=c.x<mate.x?-1:1,x=mate.x+l*1.02,z=mate.z;if(!clear(x,z,.3)||abs(x)>half(z)-.5)return[go('run')];
+        mate.goal=null;mate.q=[{a:'turn',x,z},hold('sit',4,6)];mate.step=null;return[{a:'run',x,z},{a:'turn',x:mate.x,z},hold('sit',3,5)]}],
+      [low.length?2.4:0,()=>{const s=pick(low),a=rnd(-.3,1.5),d=s.r*.7+.75,q=up(s);return[go('run',{x:s.x+cos(a)*d,z:s.z+sin(a)*d}),...q]}],
+      [1.6,()=>{const x=rnd(-1,1)*(half(-deep)-.8),q=[go('run',{x,z:-deep+.85}),{a:'turn',x,z:-deep-1},{a:'crouch',d:.5},leap(x,WALL,wallZ(),'wall')];c.stay=Math.floor(rnd(1,3));return clear(x,-deep+.85,.4)?q:[go('run')]}]];
+    let n=Math.random()*w.reduce((s,e)=>s+e[0],0);
+    return w.find(e=>(n-=e[0])<0)[1]();
+  }
+  // Leaving: hop off the side of the beach, or over the shelf into the scrub.
+  function exit(c){
+    if(c.home)return[hold('stand',.05,.6),leap(c.x,c.home.y-1.8,-1.7),{a:'gone'}];
+    const q=[],over=x=>[hold('look',.6,1),leap(x,-2,-deep-1.7),{a:'gone'}];
+    if(c.rush){if(c.on)q.push(leap(c.x,0,min(max(c.z,-deep)+1,-.5)));const l=c.x<0?-1:1;return[...q,{a:'run',x:l*(half(c.z)+1.6),z:c.z},{a:'gone'}]}
+    if(c.on==='wall')return over(c.x);
+    if(c.on)return[hold('look',.4,.7),leap(c.x,WALL,wallZ(),'wall'),...over(c.x)];
+    if(Math.random()<.5&&c.z<-deep*.4){const x=clamp(c.x,-half(-deep)+.8,half(-deep)-.8);return[hold('look',.6,1),{a:'run',x,z:-deep+.8},{a:'turn',x,z:-deep-1},hold('crouch',.3,.5),leap(x,WALL,wallZ(),'wall'),...over(x)]}
+    const l=c.x<0?-1:1,z=clamp(c.z+rnd(-.6,.6),-deep+.5,-.5);return[hold('look',.6,1),{a:'run',x:l*(half(z)+1.6),z},{a:'gone'}];
+  }
+  // Steer like an animal: turn at a limited rate while moving forwards, with the spine bent into the turn.
+  function steer(c,x,z,fast,dt){
+    const dx=x-c.x,dz=z-c.z,d=hypot(dx,dz),diff=wrap(atan2(-dz,dx)-c.th),rate=fast?6.5:3.4,turn=clamp(diff*6,-rate,rate);
+    c.th+=turn*dt;const v=(fast?3.5:1)*c.z0*max(.18,cos(clamp(diff,-1.5,1.5)))*(fast&&d<.9?.55:1);c.v+=(v-c.v)*min(1,dt*7);
+    c.x+=cos(c.th)*c.v*dt;c.z-=sin(c.th)*c.v*dt;c.bend=-turn*(fast?.0045:.0075);
+    const A=fast?12:8;c.amp=A;c.fast=fast;c.ph+=(fast?TAU*c.v*50/c.s/80:PI*c.v*50/c.s/(2*A))*dt;
+    if(!c.on){
+      for(const b of blocks)if(push(c,b.x,b.z,b.r+.3,1))c.z+=1.6*dt; // all furniture stands against the wall: go round the front
+      for(const o of herd)if(o!==c&&!o.on&&o.y<.3&&c.step?.o!==o)push(c,o.x,o.z,.8*c.s,.25);
+      if(!c.bye&&c.step.t>.1)c.z=clamp(c.z,-deep+.4,-.35);
+    }else if(c.on==='wall')c.z=wallZ();
+    return d<max(.16,c.v*dt*2)||(d<.5&&abs(diff)>1.3);
+  }
+  function push(c,x,z,r,k){const dx=c.x-x,dz=c.z-z,d=hypot(dx,dz)||.01;if(d>=r)return false;{const m=(r-d)*k;c.x+=(dx/d-dz/d*.7)*m;c.z+=(dz/d+dx/d*.7)*m}return true}
+  function act(c,dt){
+    if(c.bye&&!c.out&&c.step?.a!=='jump'){c.out=1;c.step=null;c.goal=null;c.q=exit(c)}
+    if(!c.step){if(!c.q.length)c.q=plan(c);c.step=c.q.shift();c.step.t=0}
+    const s=c.step;s.t+=dt;let pose=s.a,done=false,ease=8;c.amp=0;c.bend=0;c.tx=s.x??c.x;c.tz=s.z??c.z;
+    if(s.a==='walk'||s.a==='run'){pose=s.a==='run'?'run':'stand';done=steer(c,s.x,s.z,s.a==='run',dt)||(s.t>9&&!c.bye)}
+    else if(s.a==='turn'){
+      const th=s.th??atan2(c.z-s.z,s.x-c.x),diff=wrap(th-c.th),turn=clamp(diff*5,-3.2,3.2);pose='stand';
+      c.th+=turn*dt;c.bend=-turn*.007;if(abs(diff)>.15){c.amp=4;c.fast=false;c.ph+=9*dt}done=abs(diff)<.08||s.t>2;
+    }
+    else if(s.a==='hunt'){
+      const o=s.o;pose='run';
+      if(!herd.includes(o)||o.bye||o.on||o.step?.a==='jump')done=true;
+      else{if(o.step?.a!=='run'&&s.t<s.d-.8){o.goal=null;o.q=[go('run'),hold('sit',.6,1.4)];o.step=null}
+        steer(c,o.x-cos(o.th)*.8,o.z+sin(o.th)*.8,true,dt);done=s.t>s.d}
+    }
+    else if(s.a==='jump'){
+      if(s.x0==null){s.x0=c.x;s.y0=c.y;s.z0=c.z;c.on=null;if(!s.goal)c.goal=null;s.th??=hypot(s.x-c.x,s.z-c.z)>.25?atan2(c.z-s.z,s.x-c.x):c.th}
+      const T=.42+.075*abs(s.y-s.y0)+.05*hypot(s.x-s.x0,s.z-s.z0),t=min(1,s.t/T);
+      c.x=lerp(s.x0,s.x,t);c.z=lerp(s.z0,s.z,t);c.y=lerp(s.y0,s.y,t)+(.5+.12*abs(s.y-s.y0))*4*t*(1-t);c.th+=wrap(s.th-c.th)*min(1,dt*14);pose=t<.35?'push':t<.8?'air':'crouch';ease=15;
+      c.tilt=clamp((lerp(s.y0,s.y,min(1,t+.05))-lerp(s.y0,s.y,t))*2+(1-2*t)*.4,-.6,.6);
+      if(t>=1){done=true;c.y=s.y;c.on=s.goal;c.v=0}
+    }
+    else if(s.a==='gone'){remove(c);return}
+    else{
+      if(s.a==='look')pose='tall';
+      done=s.t>s.d;ease=s.a==='stretch'||s.a==='sleep'||s.a==='flop'?4.5:7;
+    }
+    if(s.a!=='jump')c.tilt*=exp(-dt*12);
+    if(c.on&&c.on.kind){c.y=c.on.y;const e=1-exp(-dt*5);c.x+=(c.on.x-c.x)*e;c.z+=(c.on.z-c.z)*e}
+    const to=POSE[pose],e=1-exp(-dt*ease),n=to.length;
+    for(let i=0;i<n;i++)c.p[i]+=((i>24?to[i]*c.side:to[i])-c.p[i])*e;
+    c.gait+=((c.amp?1:0)-c.gait)*(1-exp(-dt*10));if(c.amp)c.sw=c.amp;
+    c.curve+=(c.bend-c.curve)*(1-exp(-dt*8));
+    // Glance around when idle, now and then straight at the viewer.
+    if(now>c.glance){c.glance=now+rnd(.8,3);c.lookTo=Math.random()<.45?clamp(wrap(VIEW-c.th),-1.1,1.1):rnd(-.8,.8);c.nodTo=rnd(-.15,.2)}
+    const calmly=!c.amp&&s.a!=='jump'&&to[21]&&!['crouch','eat','graze'].includes(s.a)?1:0,lk=s.a==='look'?clamp(wrap(VIEW-c.th),-1.2,1.2):c.lookTo;
+    if(s.watch&&c.on){const w=s.watch,h=w.to==null?w.th:lerp(w.th,w.to,min(1,s.t/s.d*1.3));c.look+=(clamp(wrap(h-c.th),-1.25,1.25)-c.look)*(1-exp(-dt*5));c.nod+=(w.nod-c.nod)*(1-exp(-dt*5))}
+    else{c.look+=(lk*calmly-c.look)*(1-exp(-dt*5));c.nod+=(c.nodTo*calmly-c.nod)*(1-exp(-dt*5))}
+    if(done)c.step=null;
+  }
+
+  /* ---- Drawing one frame ---- */
+  function shape(c){
+    const p=c.tmp;for(let i=0;i<p.length;i++)p[i]=c.p[i];
+    const T=now+c.id*1.7,g=c.gait,A=c.sw||8,a=c.step?.a,live=calm.matches?0:1,sn=sin(c.ph);
+    if(c.fast){
+      // A hop: both hind feet push off together, then the whole animal is in the air.
+      const u=((c.ph/TAU)%1+1)%1,S=.3;let x,y=0,up,heel;
+      if(u<S){const t=u/S;x=lerp(12,-12,t);up=-3.5*sin(PI*t);heel=1-t*t}
+      else{const t=(u-S)/(1-S),h=sin(PI*t);up=11*h;x=lerp(-12,12,t*t*(3-2*t));y=8*h+3*sin(PI*min(1,t*1.6));heel=lerp(0,1,t)}
+      p[13]+=x*g;p[15]+=(x-1.5)*g;p[14]+=y*g;p[16]+=y*g;p[22]=lerp(p[22],heel,g);
+      for(const i of[1,4,7,10,12])p[i]+=up*g;p[4]+=2.5*cos(c.ph)*g;p[7]+=3*cos(c.ph)*g;p[18]+=up*.6*g;p[20]-=(up-4)*.9*g;
+    }else{
+      // The slow crawl: lean on the forepaws, then bring both hind feet up together.
+      const f=max(0,-sin(c.ph+PI)),b=max(0,-sn);
+      p[9]+=cos(c.ph+PI)*A*.8*g;p[11]+=cos(c.ph+PI+.3)*A*.8*g;p[10]+=f*4*g;p[12]+=f*4*g;
+      p[13]+=cos(c.ph)*A*g;p[15]+=cos(c.ph+.2)*A*g;p[14]+=b*4*g;p[16]+=b*4*g;p[22]-=b*.4*g;
+      p[1]+=b*3*g;p[4]-=b*1.5*g;p[7]+=(f*2-b)*g;
+    }
+    p[2]+=sin(T*2)*.35*live;p[5]+=sin(T*2)*.2*live;p[26]+=c.curve;
+    let t1=sin(T*1.1-.8)*1.2*live,t2=sin(T*1.1)*3*live;if(a==='sleep')t1=t2=0;
+    if(a==='groom'){const w=sin(now*9);p[8]+=w*.1;p[10]+=w*2.5;p[12]-=w*2.5;p[7]+=w*.6}
+    if(a==='eat'){const w=sin(now*13);p[8]+=w*.035;p[7]+=w*.35;p[10]+=sin(now*2.2)*.8;p[12]+=sin(now*2.2)*.8}
+    if(a==='graze'){p[8]+=sin(now*11)*.05;p[6]+=sin(now*1.3)*1.5}
+    if(a==='scratch'){const w=sin(now*32);p[13]+=w*2.5;p[14]+=w*3;p[8]+=w*.02}
+    if(a==='flop')for(const i of[9,11,13,15]){p[i]+=sin(now*1.8+i)*2*live;p[i+1]+=cos(now*1.8+i)*1.5*live}
+    sculpt(c,p,t1,t2);
+    const r=p[25],q=(p[1]+p[4])/2,k=c.s/50;
+    c.tip.rotation.set(r,0,c.tilt);c.tip.position.set(0,q-q*cos(r),-q*sin(r));
+    c.obj.position.set(c.x,c.y,c.z);c.obj.rotation.y=c.th;c.obj.scale.setScalar(k);
+    const open=p[21]>.5&&T%4.3>.13;c.open.visible=open;c.shut.visible=!open;
+  }
+  function tags(){
+    for(const c of herd){
+      const v=!c.rush&&(c.bye||now<c.shy)&&c.y>-.6;
+      if(v){const[x,y]=toScreen(c.x,c.y+1.4*c.s,c.z);if(!c.tag){c.tag=document.createElement('span');c.tag.textContent=c.name;$('tags').append(c.tag);c.half=c.tag.offsetWidth/2+4}
+        c.tag.style.transform=`translate(${clamp(x,c.half,W-c.half)}px,${y}px) translate(-50%,-100%)`}
+      else if(c.tag){c.tag.remove();c.tag=null}
+    }
+  }
+  function draw(){const k=crowd();for(const c of herd){c.s+=(c.z0*k-c.s)*(ledge?.12:.05);shape(c)}tags();ren.render(scene,cam)}
+  function still(){now+=.01;for(const c of herd)c.s=c.z0*crowd();if(set)draw()}
+  function frame(t){
+    if(!on)return;
+    const dt=min(.05,(t-last)/1000||0);last=t;now+=dt;
+    for(const c of[...herd])act(c,dt);
+    if(herd.length||dirty){dirty=false;draw()}
+    raf=requestAnimationFrame(frame);
+  }
+  function add(m,here){
+    const geo=new T3.BufferGeometry;for(const n of['position','normal'])geo.setAttribute(n,new T3.BufferAttribute(new Float32Array(VERTS*3),3).setUsage(T3.DynamicDrawUsage));
+    geo.setAttribute('color',coats[m.k]);geo.setIndex(index);
+    const obj=new T3.Group,tip=new T3.Group,head=new T3.Group,mesh=(g,shadow)=>{const o=new T3.Mesh(g,mat);o.frustumCulled=false;o.castShadow=shadow;o.receiveShadow=shadow;return o};
+    const[hg,og,sg]=heads[m.k],open=mesh(og,false),shut=mesh(sg,false);head.rotation.order='YZX';head.add(mesh(hg,true),open,shut);tip.add(mesh(geo,true),head);
+    const leaf=mesh(twig,true);leaf.visible=false;tip.add(leaf);let joey=null;if(QUOKKAS[m.k][6]){joey=new T3.Group;joey.rotation.order='YZX';joey.add(mesh(hg,true),mesh(og,false));tip.add(joey)}obj.add(tip);scene.add(obj);
+    const home=ledge?places[m.place]:null,p=home||spot(),z0=rnd(.94,1.1),c={id:m.id,k:m.k,name:m.n,geo,obj,tip,head,open,shut,leaf,joey,z0,s:z0*crowd(),x:p.x,y:0,z:p.z,th:VIEW+rnd(-1.2,1.2),p:POSE.stand.slice(),tmp:POSE.stand.slice(),q:[],step:null,on:null,goal:null,stay:0,side:pick([-1,1]),v:0,ph:rnd(0,6),gait:0,amp:0,sw:8,fast:false,bend:0,curve:0,tilt:0,look:0,lookTo:0,nod:0,nodTo:0,glance:0,shy:here||calm.matches?0:now+4.5};
+    if(home){c.home=c.on=home;c.y=home.y;c.shy=0}
+    if(calm.matches){const q=POSE[pick(['sit','lie','sleep','stand','sit'])];c.p=q.slice()}
+    else if(home){
+      if(here)c.p=POSE.sit.slice();
+      else{Object.assign(c,{x:p.x+rnd(-.3,.3),y:p.y-1.5,z:-1.5,on:null,s:.3,th:VIEW});c.q=[leap(p.x,p.y,0,home),face(.6),hold('sit',1.5,3)]}
+    }
+    else if(!here){
+      if(Math.random()<.45){const x=rnd(-1,1)*(half(-deep)-.9);Object.assign(c,{x,y:-2,z:-deep-1.6,th:VIEW});c.q=[leap(x,WALL,wallZ(),'wall'),hold('look',.5,1),...drop({x,z:-deep}),go('run'),face(1),hold('sit',1,2)]}
+      else{const l=pick([-1,1]);c.x=l*(half(p.z)+1.3);c.th=l<0?0:PI;c.q=[go('run',p),face(1),hold('sit',1,2)]}
+    }
+    herd.push(c);
+  }
+  function remove(c){dirty=true;herd=herd.filter(o=>o!==c);scene.remove(c.obj);c.geo.deleteAttribute('color');c.geo.setIndex(null);c.geo.dispose();c.tag?.remove()}
+  // Make the quokkas match the list: newcomers arrive, the others leave.
+  function sync(list,instant,rush){
+    want=list.slice();if(!T3||!on)return;
+    for(const c of[...herd])if(!list.some(m=>m.id===c.id)){if(calm.matches)remove(c);else if(!c.bye){c.bye=true;c.rush=rush}}
+    for(const m of list)if(!herd.some(c=>c.id===m.id))add(m,instant);
+    if(calm.matches)still();
+  }
+  const load=()=>loading||=new Promise((ok,no)=>{if(window.THREE)return ok();const s=document.createElement('script');s.src=LIB;s.integrity=SRI;s.crossOrigin='anonymous';s.onload=ok;s.onerror=no;document.head.append(s)});
+  // The ledge: quokkas are {id, k, n, place}; st says which place is next and which were missed.
+  function sit(list,st){
+    state=st;if(ledge&&T3&&on)mark();
+    if(ledge||!on)sync(list);
+  }
+  // Switch to a mode, 'classic' or 'crazy', with the quokkas that are already there.
+  let turnNo=0;
+  async function show(m,list){
+    const me=++turnNo,note=t=>{$('wait').hidden=!t;$('wait').textContent=t},sorry=()=>note(m==='crazy'?'The 3D quokkas can’t be shown here, but you can still play and count them.':'');
+    on=false;cancelAnimationFrame(raf);for(const c of[...herd])remove(c);W=0;ledge=m==='classic';want=list;
+    if(failed)return sorry();
+    if(!T3){
+      note(m==='crazy'?'Waking the quokkas…':'');
+      try{await load();if(!T3)init()}catch{failed=true;T3=null;if(me===turnNo)sorry();return}
+      if(me!==turnNo)return;
+    }
+    note('');document.body.classList.add('ready');on=true;
+    measure();sync(want,true);last=0;if(!calm.matches)raf=requestAnimationFrame(frame);
+  }
+  // Poke a quokka and it leaps up, and on the beach it dashes off. The answer field keeps the focus.
+  $('zoo').addEventListener('pointerdown',e=>{
+    e.preventDefault();const r=$('zoo').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    const c=[...herd].sort((a,b)=>b.z-a.z).find(c=>{const[a,b,s]=toScreen(c.x,c.y+.45*c.s,c.z);return !c.bye&&c.step?.a!=='jump'&&hypot((a-x)/1.2,b-y)<.55*s*c.s});
+    if(c?.home&&!calm.matches){c.q=[leap(c.home.x,c.home.y,0,c.home),{...hold('sit',1.5,3),watch:{th:VIEW,nod:0}}];c.step=null}
+    else if(c&&!calm.matches){c.goal=null;const box=c.on&&c.on!=='wall'||c.on==='wall';c.q=box?[...drop(c).slice(2),go('run')]:[leap(c.x+cos(c.th)*.15,0,c.z-sin(c.th)*.15),go('run'),face(),hold('sit',1,2)];c.step=null;c.shy=now+2.5}
+  });
+  const ro=new ResizeObserver(()=>{const r=$('stage').getBoundingClientRect();if(on&&T3&&(abs(r.width-W)>1||abs(r.height-H)>1))measure()});ro.observe($('stage'));
+  return{sync,sit,show};
+})();
+
+/* ---- Game ---- */
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const deal=()=>{const hs=mix([...Array(12).keys()]);return mix([0,5,10,15,20,25,30,35,40,45,50,55]).slice(0,10).map((m,i)=>[hs[i]+(Math.random()<.5?12:0),m])};
+const fresh=list=>({list,res:[],tries:0,solved:false,hint:false,msg:'',text:'',r:Math.floor(Math.random()*1e4)});
+// The 3D quokkas on the classic ledge: one per right answer, in its own place.
+const perched=()=>g.res.flatMap((v,i)=>v?[{id:(g.r||0)*10+i,k:i,n:QUOKKAS[i][0],place:i}]:[]);
+// Classic: ten questions. Crazy: endless, with g.here as the list of quokkas on the beach.
+const make=(m,list)=>m==='crazy'?{...fresh(list),here:[],id:0,most:0,stop:false}:fresh(list);
+let g,mode='classic',games={},is24=false,record=0;
+const crazy=()=>mode==='crazy';
+try{is24=localStorage.getItem('time-quokkas-24')==='1';record=+localStorage.getItem('time-quokkas-most')||0;if(localStorage.getItem('time-quokkas-mode')==='crazy')mode='crazy'}catch{}
+const cur=()=>g.list[Math.min(g.solved?g.res.length-1:g.res.length,g.list.length-1)];
+const over=()=>crazy()?g.stop:!g.solved&&g.res.length>=g.list.length;
+const quokkas=n=>`${n} ${n===1?'quokka':'quokkas'}`;
+const label=([h,m])=>is24?`${pad(h)}:${pad(m)}`:clock12(h,m);
+const forms=([h,m])=>`<b>${typo(best(h,m))}</b>`;
+
+function render(pop=-1){
+  const t=cur(),end=over();
+  drawAnalog(...t,g.hint);drawDigital(...t,is24);
+  if(!crazy()){drawMob(g.res,g.list.length,pop,end);BAY.sit(perched(),{now:g.res.length<g.list.length?g.res.length:-1,missed:g.res.flatMap((v,i)=>v?[]:[i])})}
+  $('zoo').setAttribute('aria-hidden',!crazy());
+  $('ask').hidden=end;$('end').hidden=!end;
+  $('msg').innerHTML=g.msg;$('answer').value=g.text;$('answer').readOnly=g.solved;
+  $('go').textContent=!g.solved?'Check':crazy()||g.res.length<g.list.length?'Next':'Finish';
+  $('hint').hidden=$('show').hidden=g.solved;$('hint').disabled=g.hint;
+  $('stop').hidden=!crazy()||!g.res.length;
+  $('count').textContent=crazy()?`${quokkas(g.here.length)} on the beach. Record: ${record}`:`Question ${Math.min(g.res.length+(g.solved?0:1),g.list.length)} of ${g.list.length}`;
+  if(crazy())$('zoo').setAttribute('aria-label',g.here.length?`${quokkas(g.here.length)} on the beach: ${g.here.map(c=>c.n).join(', ')}`:'An empty beach');
+  $('h24').checked=is24;
+  if(end){
+    const on=g.res.filter(Boolean).length,first=g.res.filter(r=>r===1).length,n=g.res.length,miss=missed();
+    $('score').textContent=crazy()?`${quokkas(g.here.length)} on your beach`:`${on} of ${n} correct`;
+    $('sum').textContent=miss.length?`You got ${first} of ${n} right on the first try. These are worth another look:`:`All ${n} right on the first try.`;
+    if(crazy())$('sum').textContent=`Most at once: ${g.most}. You got ${on} of ${n} times right.${miss.length?' These are worth another look:':''}`;
+    $('miss').innerHTML=miss.map(t=>`<li><span>${label(t)}</span><span>${forms(t)}</span></li>`).join('');
+    $('miss').hidden=$('redo').hidden=!miss.length;
+  }
+}
+const missed=()=>[...new Map(g.list.filter((_,i)=>i<g.res.length&&g.res[i]!==1).map(t=>[t.join(),t])).values()];
+// Crazy mode: a right answer adds a quokka, a wrong one sends a random quokka away and returns the sentence to show.
+function arrive(){
+  const used=g.here.map(c=>c.n),free=NAMES.filter(n=>!used.includes(n)),n=mix(free.length?free:[...NAMES])[0],own=NAMES.indexOf(n);
+  // Named originals keep their own coat; the rest get the coat that is rarest on the beach.
+  const many=k=>g.here.filter(c=>c.k===k).length,rare=mix([...QUOKKAS.keys()]).sort((a,b)=>many(a)-many(b))[0];
+  g.here.push({id:++g.id,n,k:own<10?own:rare});
+  g.most=Math.max(g.most,g.here.length);
+  if(g.most>record){record=g.most;try{localStorage.setItem('time-quokkas-most',record)}catch{}}
+  BAY.sync(g.here);
+}
+function wander(){
+  if(!g.here.length)return'';
+  const[c]=g.here.splice(Math.floor(Math.random()*g.here.length),1);
+  BAY.sync(g.here);return`${c.n} hops off into the scrub.`;
+}
+// The answer was given away: show it and wait for Next.
+function reveal(msg){g.res.push(0);g.solved=true;g.hint=false;g.msg=msg;render();$('answer').focus()}
+// Move on to the next question, or to the result. pop is the ledge place of a quokka that has just arrived.
+function next(msg='',pop=-1){
+  Object.assign(g,{solved:false,tries:0,hint:false,msg,text:''});
+  if(crazy()&&g.res.length>=g.list.length)g.list.push(...deal());
+  render(pop);(over()?$('score'):$('answer')).focus();
+}
+function begin(list){g=games[mode]=make(mode,list);if(crazy())BAY.sync([],false,true);render();$('answer').focus()}
+function enter(m){
+  mode=m;g=games[m]||=make(m,deal());
+  document.body.classList.toggle('crazy',crazy());$('m-'+m).checked=true;
+  render();BAY.show(m,crazy()?g.here:perched());
+}
+
+$('ask').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(g.solved)return next();
+  g.text=$('answer').value;
+  const t=cur(),j=judge(g.text,...t);
+  if(j.ok){
+    // Straight on: the new quokka and the next question appear together. Only a spelling detail is worth a line.
+    g.res.push(g.tries||g.hint?2:1);if(crazy())arrive();
+    return next(j.note&&`<p>${esc(j.note.replace('Small detail:','Your last answer was right, but'))}</p>`,g.res.length-1);
+  }
+  const lost=!j.free&&crazy()?wander():'',left=lost&&`<p><b>${lost}</b></p>`;
+  if(!j.free&&++g.tries>=3)return reveal(`${left}<p>${esc(j.note)} The answer is ${forms(t)}.</p>`);
+  g.msg=`${left}<p>${esc(j.note)}${j.free?'':lost?` ${3-g.tries} ${g.tries===2?'try':'tries'} left.`:`</p><p>${3-g.tries} ${g.tries===2?'try':'tries'} left.`}</p>`;
+  render();$('answer').focus();
+});
+$('answer').addEventListener('input',()=>{g.text=$('answer').value});
+$('hint').addEventListener('click',()=>{
+  const m=cur()[1];g.hint=true;
+  g.msg=`<p>${m===0?'The long hand points straight up, so the hour is exact.':m===30?'The long hand is exactly halfway round, after the hour that has gone.':m<30?'The long hand is on the “past” side. Count the minutes since the hour.':'The long hand is on the “to” side. Count the minutes until the next hour.'}</p>`;
+  render();$('answer').focus();
+});
+$('show').addEventListener('click',()=>{const lost=crazy()?wander():'';reveal(`<p>The answer is ${forms(cur())}.</p>${lost?`<p>${lost}</p>`:''}`)});
+$('stop').addEventListener('click',()=>{g.stop=true;render();$('score').focus()});
+$('modes').addEventListener('change',e=>{g.text=$('answer').value;enter(e.target.value);try{localStorage.setItem('time-quokkas-mode',mode)}catch{}});
+$('again').addEventListener('click',()=>begin(deal()));
+$('redo').addEventListener('click',()=>begin(mix(missed())));
+$('h24').addEventListener('change',e=>{is24=e.target.checked;try{localStorage.setItem('time-quokkas-24',is24?'1':'0')}catch{}g.text=$('answer').value;render()});
+$('guide').innerHTML=Object.keys({0:1,...MIN}).map(m=>`<li><span>3:${pad(m)}</span><span>${forms([3,+m])}</span></li>`).join('');
+
+const hot=window.claude?.hot;
+function start(d){
+  if(d?.list)games={classic:d};else if(d?.games){games=d.games;mode=d.mode==='crazy'?'crazy':'classic'}
+  enter(mode);
+}
+hot?.snapshot?.(()=>({mode,games}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>
